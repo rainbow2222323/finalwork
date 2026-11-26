@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
@@ -27,6 +28,9 @@ import com.example.finalwork.feature.profile.ProfileScreen
 import com.example.finalwork.feature.stats.StatsScreen
 import com.example.finalwork.feature.task.TaskScreen
 import com.example.finalwork.feature.timer.TimerScreen
+import com.example.finalwork.feature.weather.CityListScreen
+import com.example.finalwork.feature.weather.WeatherDetailScreen
+import com.example.finalwork.feature.weather.WeatherScreen
 
 private data class BottomItem(
     val route: String,
@@ -46,6 +50,7 @@ fun FocusNavHost(navController: NavHostController = rememberNavController()) {
         BottomItem(Destinations.TIMER, Destinations.TIMER, "计时", Icons.Filled.PlayArrow),
         BottomItem(Destinations.TASK, Destinations.TASK, "任务", Icons.Filled.List),
         BottomItem(Destinations.STATS, Destinations.STATS, "记录", Icons.Filled.DateRange),
+        BottomItem(Destinations.WEATHER, Destinations.WEATHER, "天气", Icons.Filled.LocationOn),
         BottomItem(Destinations.PROFILE, Destinations.PROFILE, "我的", Icons.Filled.Person)
     )
 
@@ -95,6 +100,38 @@ fun FocusNavHost(navController: NavHostController = rememberNavController()) {
                 TaskScreen(onStartTimer = { id -> navController.navigate(Destinations.timerRoute(id)) })
             }
             composable(Destinations.STATS) { StatsScreen() }
+            composable(Destinations.WEATHER) {
+                WeatherScreen(
+                    onSelectProvince = { id -> navController.navigate(Destinations.weatherCityRoute(id)) }
+                )
+            }
+            composable(
+                route = Destinations.WEATHER_CITY,
+                arguments = listOf(
+                    navArgument("provinceId") { type = NavType.IntType }
+                )
+            ) { entry ->
+                val provinceId = entry.arguments?.getInt("provinceId") ?: -1
+                CityListScreen(
+                    provinceId = provinceId,
+                    onBack = { navController.popBackStack() },
+                    onSelectCity = { code ->
+                        navController.navigate(Destinations.weatherDetailRoute(code))
+                    }
+                )
+            }
+            composable(
+                route = Destinations.WEATHER_DETAIL,
+                arguments = listOf(
+                    navArgument("cityCode") { type = NavType.StringType }
+                )
+            ) { entry ->
+                val cityCode = entry.arguments?.getString("cityCode").orEmpty()
+                WeatherDetailScreen(
+                    cityCode = cityCode,
+                    onBack = { navController.popBackStack() }
+                )
+            }
             composable(Destinations.PROFILE) { ProfileScreen() }
         }
     }

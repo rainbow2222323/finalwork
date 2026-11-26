@@ -11,6 +11,7 @@ object Destinations {
     const val TIMER = "timer"
     const val TASK = "task"
     const val STATS = "stats"
+    const val WEATHER = "weather"
     const val PROFILE = "profile"
 
     const val ARG_TASK_ID = "taskId"
@@ -20,4 +21,12 @@ object Destinations {
 
     fun timerRoute(taskId: Long? = null): String =
         if (taskId == null || taskId <= 0L) TIMER else "$TIMER?$ARG_TASK_ID=$taskId"
+
+    // 天气（联网功能，沿用实验八）：省 / 直辖市 -> 城市 / 区县 -> 天气详情
+    const val WEATHER_CITY = "weather/city/{provinceId}"
+    const val WEATHER_DETAIL = "weather/detail/{cityCode}"
+
+    fun weatherCityRoute(provinceId: Int): String = "weather/city/$provinceId"
+
+    fun weatherDetailRoute(cityCode: String): String = "weather/detail/$cityCode"
 }
