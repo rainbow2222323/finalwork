@@ -21,6 +21,18 @@ import com.example.finalwork.core.data.entity.TaskEntity
 
 /**
  * 任务行：勾选完成、开始专注、删除。
+ *
+ * 布局从左到右依次为：
+ * 1. [Checkbox] —— 切换 done 状态；
+ * 2. 任务标题 —— 完成后显示删除线并置灰（onSurfaceVariant），未完成正常显示；
+ * 3. 播放按钮 —— 通知宿主携带 taskId 跳转计时页开始专注；
+ * 4. 删除按钮 —— 红色（error 色）删除图标。
+ *
+ * @param task    要渲染的任务实体（Room Entity）
+ * @param onToggle 勾选框点击回调，由上层调用 ViewModel 切换完成状态
+ * @param onDelete 删除按钮回调
+ * @param onStart  播放按钮回调
+ *
  * 成员 B（犹锐）维护。
  */
 @Composable
