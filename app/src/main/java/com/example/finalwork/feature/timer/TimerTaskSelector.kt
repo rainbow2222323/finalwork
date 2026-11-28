@@ -16,6 +16,18 @@ import com.example.finalwork.core.data.entity.TaskEntity
 
 /**
  * 计时页顶部的任务选择：自由专注 + 今日任务。
+ *
+ * 展示规则：
+ * - 今日还没有任务时只显示引导文案，提示去「任务」页添加或选择自由专注；
+ * - 有任务时用 LazyRow 横向排列 FilterChip，第一颗固定为「自由专注」
+ *   （对应 selectedTaskId = null），其后按今日任务依次排列；
+ * - 已完成的任务 chip 前带 CheckCircle 图标标识；
+ * - key 取任务 id，选中态由 selectedTaskId 与 chip id 比对得出。
+ *
+ * @param tasks 今日任务列表，来自 TaskViewModel
+ * @param selectedTaskId 当前选中的任务 id，null 表示自由专注
+ * @param onSelect 点击 chip 的回调，参数为新的选中任务 id（null = 切回自由专注）
+ *
  * 成员 A（张恩鸣）维护。
  */
 @OptIn(ExperimentalMaterial3Api::class)

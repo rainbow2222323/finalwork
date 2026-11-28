@@ -18,6 +18,13 @@ import androidx.compose.ui.unit.dp
 
 /**
  * 计时页的对话框：放弃确认、完成种树、自定义时长。
+ *
+ * 本组件为放弃确认弹窗：中断计时前二次确认，放弃的本次不写入
+ * 专注记录、也不种树，防止误触丢掉一整段专注。
+ *
+ * @param onConfirm 确认放弃，由 TimerScreen 终止计时并复位页面状态
+ * @param onDismiss 取消放弃（继续专注），仅关闭弹窗
+ *
  * 成员 A（张恩鸣）维护。
  */
 @Composable
@@ -38,6 +45,16 @@ fun TimerAbandonDialog(
     )
 }
 
+/**
+ * 完成种树弹窗：一段专注正常结束后的正向反馈。
+ *
+ * 文案展示本次专注时长（不足 1 分钟按秒、否则按分钟显示），
+ * 关联了任务则附带任务名，并提示专注记录已保存。
+ *
+ * @param elapsedSeconds 本次专注的秒数，由 TimerViewModel 提供
+ * @param taskTitle 关联任务名，null 表示自由专注（文案中省略）
+ * @param onDismiss 关闭弹窗
+ */
 @Composable
 fun TimerFinishDialog(
     elapsedSeconds: Int,
@@ -63,6 +80,14 @@ fun TimerFinishDialog(
 
 /**
  * 自定义时长：直接输入秒数，方便调试（60 秒 = 1 分钟）。
+ *
+ * 输入校验规则：
+ * - 仅允许数字，非数字字符在输入时直接被过滤；
+ * - 合法范围为 [TimerUiState.MIN_SECONDS] ~ [TimerUiState.MAX_SECONDS]；
+ * - 非空但非法时输入框标红（isError）且「确定」按钮禁用。
+ *
+ * @param onConfirm 校验通过后的回调，参数为输入的秒数
+ * @param onDismiss 取消，仅关闭弹窗
  */
 @Composable
 fun TimerCustomDialog(
