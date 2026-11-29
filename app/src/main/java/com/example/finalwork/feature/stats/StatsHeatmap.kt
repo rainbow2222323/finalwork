@@ -22,7 +22,17 @@ import com.example.finalwork.core.ui.theme.HeatLevel3
 import com.example.finalwork.core.ui.theme.HeatLevel4
 
 /**
- * 日历热力图（近 12 周，周一对齐）与图例。
+ * 日历热力图（近 [StatsViewModel.HEATMAP_WEEKS] 周 = 12 周，每周一行，周一对齐）。
+ *
+ * 绘制规则：
+ * - 每天一个 16.dp 圆角方块（RoundedCornerShape(3.dp)），行/列间距均 4.dp；
+ * - 方块颜色由 [heatColor] 按当天专注分钟数分级（0~4 级，颜色取自
+ *   core/ui/theme 的 HeatLevel0..4）；
+ * - 数据源为 `StatsUiState.heatmap`（List<周>，每周 7 个 [DayStat]），
+ *   与 GitHub 主页绿格子样式一致。
+ *
+ * @param weeks 按周分组的热力图数据，外层 List 为周，内层 List 为该周 7 天
+ *
  * 成员 B（犹锐）维护。
  */
 @Composable
@@ -43,6 +53,10 @@ fun Heatmap(weeks: List<List<DayStat>>) {
     }
 }
 
+/**
+ * 热力图图例：左"少" → 右"多"，中间依次排列 HeatLevel0..4 五个色块
+ * （12.dp 方块，RoundedCornerShape(2.dp)），与热力图配色一一对应。
+ */
 @Composable
 fun HeatmapLegend() {
     Row(
@@ -70,7 +84,10 @@ fun HeatmapLegend() {
     }
 }
 
-/** 按专注时长分为 0~4 级。 */
+/**
+ * 按专注时长分为 0~4 级，区间与图例色块对应：
+ * 0 分钟 → L0 | <30 → L1 | <60 → L2 | <120 → L3 | ≥120 → L4。
+ */
 private fun heatColor(minutes: Int): Color = when {
     minutes <= 0 -> HeatLevel0
     minutes < 30 -> HeatLevel1
