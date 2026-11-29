@@ -29,6 +29,19 @@ import com.example.finalwork.core.rememberAppContainer
 
 /**
  * 记录页：日历热力图 + 本周专注时长柱状图 + 统计卡片。
+ *
+ * 页面结构（Scaffold + 可滚动 Column，块间距 16.dp，从上到下）：
+ * 1. TopAppBar —— 标题"专注记录"，primaryContainer 配色；
+ * 2. [SummaryRow] —— 累计专注 / 种树 / 连续打卡三张统计卡片；
+ * 3. 周柱状图卡片 —— [WeekBarChart] 绘制本周 7 天，下方"一"~"日"星期标签
+ *    与柱子等宽对齐（各占 weight(1f)）；
+ * 4. 热力图卡片 —— [Heatmap] 近 12 周日历热力图 + [HeatmapLegend] 图例，
+ *    有最佳记录时追加"最佳的一天：X月X日 · 时长"高亮文案。
+ *
+ * 数据流：[statsViewModelFactory] 从 [rememberAppContainer] 取依赖构造
+ * StatsViewModel，uiState 经 collectAsStateWithLifecycle 订阅，
+ * 专注记录或种树数变化时整页自动重算刷新。
+ *
  * 成员 B（犹锐）维护。
  */
 @OptIn(ExperimentalMaterial3Api::class)
