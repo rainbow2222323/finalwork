@@ -4,10 +4,14 @@ import android.app.Application
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import com.example.finalwork.core.data.auth.DataStoreSessionStore
+import com.example.finalwork.core.data.auth.SessionStore
 import com.example.finalwork.core.data.db.AppDatabase
 import com.example.finalwork.core.data.repo.FocusRepository
 import com.example.finalwork.core.data.repo.TaskRepository
 import com.example.finalwork.core.data.settings.UserPreferencesRepository
+import com.example.finalwork.core.network.AuthApi
+import com.example.finalwork.core.network.VolleyAuthApi
 
 /**
  * 应用入口。持有全局唯一的 [AppContainer]（手工依赖注入容器）。
@@ -37,6 +41,8 @@ class AppContainer(context: Context) {
         FocusRepository(database.focusRecordDao(), database.treeDao())
     val userPreferencesRepository: UserPreferencesRepository =
         UserPreferencesRepository(context)
+    val sessionStore: SessionStore = DataStoreSessionStore(context)
+    val authApi: AuthApi = VolleyAuthApi(context)
 }
 
 /** 在 Compose 中获取全局容器。 */
