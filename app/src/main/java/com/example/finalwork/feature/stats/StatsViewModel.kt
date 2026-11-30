@@ -17,13 +17,27 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-/** 某一天的专注统计。 */
+/**
+ * 某一天的专注统计。
+ *
+ * @property date  日期（LocalDate，用于周图 X 轴与热力图定位）
+ * @property minutes 该日完成的专注总分钟数（只统计 completed 记录）
+ */
 data class DayStat(
     val date: LocalDate,
     val minutes: Int
 )
 
-/** 记录页 UI 状态。 */
+/**
+ * 记录页 UI 状态。
+ *
+ * @property week      本周 7 天的统计（周柱状图数据源）
+ * @property heatmap   最近 [StatsViewModel.HEATMAP_WEEKS] 周的按周分组数据（热力图数据源）
+ * @property totalMinutes 全部完成记录的累计分钟数
+ * @property totalTrees   累计种树数（完成一次专注 = 一棵树）
+ * @property bestDay      单日专注时长最长的一天，无记录时为 null
+ * @property streak       连续打卡天数（见 [StatsViewModel.computeStreak]）
+ */
 data class StatsUiState(
     val week: List<DayStat> = emptyList(),
     val heatmap: List<List<DayStat>> = emptyList(),
@@ -35,14 +49,25 @@ data class StatsUiState(
 
 /**
  * 记录页逻辑：聚合专注记录，生成周柱状图与日历热力图数据。
+ *
+ * 架构说明：
+ * - init 中 combine(observeRecords, observeTreeCount)：专注记录或种树数任一变化
+ *   都触发重新计算，避免多处订阅导致状态不一致；
+ * - [compute] 是纯函数：输入 (records, treeCount)，输出完整 [StatsUiState]；
+ * - 分钟聚合只统计 completed == true 的记录，未完成的专注不计入。
+ *
  * 成员 B（犹锐）维护。
  */
 class StatsViewModel(private val repository: FocusRepository) : ViewModel() {
 
+    /** 内部可变状态，仅本类可写。 */
     private val _uiState = MutableStateFlow(StatsUiState())
+
+    /** 对外只读的 UI 状态流。 */
     val uiState: StateFlow<StatsUiState> = _uiState.asStateFlow()
 
     init {
+        // 任一数据源变化即重算全部统计量，保证 week/heatmap/汇总卡片一致性
         viewModelScope.launch {
             combine(repository.observeRecords(), repository.observeTreeCount()) { records, trees ->
                 compute(records, trees)
@@ -52,6 +77,10 @@ class StatsViewModel(private val repository: FocusRepository) : ViewModel() {
         }
     }
 
+    /**
+     * 核心计算：把专注记录聚合为按天分钟数 Map，再派生周列表、热力图、
+     * 累计值、最佳日与连续打卡天数。
+     */
     private fun compute(records: List<FocusRecordEntity>, treeCount: Int): StatsUiState {
         val completed = records.filter { it.completed }
         val minutesByDay: Map<Long, Int> = completed
@@ -84,9 +113,11 @@ class StatsViewModel(private val repository: FocusRepository) : ViewModel() {
 
     /** 连续打卡天数：以今天为终点，今天没记录则从昨天往前数。 */
     private fun computeStreak(daysWithRecord: Set<Long>): Int {
+        // cursor 从今天开始；今天还没有专注不算断签，改为从昨天起算
         var cursor = LocalDate.now().toEpochDay()
         if (!daysWithRecord.contains(cursor)) cursor--
         var streak = 0
+        // 逐日回溯，遇到第一个没有记录的日期即停止
         while (daysWithRecord.contains(cursor)) {
             streak++
             cursor--
@@ -95,11 +126,16 @@ class StatsViewModel(private val repository: FocusRepository) : ViewModel() {
     }
 
     companion object {
+        /** 热力图展示的周数（约一个学期量级）。 */
         const val HEATMAP_WEEKS = 12
     }
 }
 
-/** 记录页 ViewModel 工厂（由页面调用）。 */
+/**
+ * 记录页 ViewModel 工厂（由页面调用）。
+ *
+ * 通过 [AppContainer] 注入单例 [FocusRepository]。
+ */
 fun statsViewModelFactory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
     initializer { StatsViewModel(container.focusRepository) }
 }

@@ -34,6 +34,20 @@ import com.example.finalwork.core.rememberAppContainer
 
 /**
  * 任务页：添加今日专注任务，选任务后可开始计时。
+ *
+ * 页面结构（Scaffold）：
+ * - TopAppBar：标题"今日任务"，使用 primaryContainer 配色；
+ * - 内容区：任务列表为空时显示🌱空态引导文案，否则用 LazyColumn 渲染
+ *   [TaskRow] 列表（以 task.id 为 key，保证增删时复用正确）；
+ * - FAB：右下角 + 按钮，打开添加对话框；
+ * - AlertDialog：输入任务名，确认按钮在输入空白时禁用。
+ *
+ * 数据流：[viewModel] 工厂从 [rememberAppContainer] 取依赖构造 TaskViewModel，
+ * uiState 经 collectAsStateWithLifecycle 订阅，生命周期安全。
+ *
+ * @param onStartTimer 点击任务行的播放按钮时回调，参数为任务 id；
+ *   由 core/nav/FocusNavHost.kt 注入，用于跳转计时页。
+ *
  * 成员 B（犹锐）维护。
  */
 @OptIn(ExperimentalMaterial3Api::class)
