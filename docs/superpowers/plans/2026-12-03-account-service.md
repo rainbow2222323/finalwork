@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-03-account-web-task-ui-design.md`
 
-**本计划范围：** 设计文档 §6–§7（账号 Web 服务 + Android 登录注册与登录态）。§8 任务页细化与 §9 全局美化另立计划（见文末）。
+**本计划范围：** 设计文档 §6–§7 以及 §8.1 中的账号数据隔离（账号 Web 服务、Android 登录注册、登录态、`ownerId` 本地隔离）。任务页细化（Room v3 字段/UI）与 §9 全局美化另立计划（见文末）。
 
 ## Global Constraints
 
@@ -19,7 +19,8 @@
 - `username`：3–20 位，正则 `^[A-Za-z0-9_]+$`；`password` 至少 6 位；`nickname` ≤ 20，缺省等于 username。
 - 密码只用 BCrypt 存哈希；JWT HS256，有效期 7 天（`604800000` ms），密钥可由环境变量 `JWT_SECRET` 覆盖。
 - H2：开发/运行 `jdbc:h2:file:./data/focusdb;DB_CLOSE_ON_EXIT=FALSE`，测试用内存库 `jdbc:h2:mem:testdb`。
-- Android：`minSdk 24`、`compileSdk 37.1`；不改动现有业务数据（Room 本计划不动）。
+- Android：`minSdk 24`、`compileSdk 37.1`。
+- 业务数据按账号隔离：`tasks`/`focus_records`/`trees` 增加 `@ColumnInfo(defaultValue = "0") ownerId: Long = 0L`，所有查询带 `ownerId = :userId`；旧数据（`ownerId=0`）由本设备首个登录账号认领（UPDATE 置为该 userId）；退出登录不清空数据。
 - 所有网络回调在主线程；错误统一 `ApiResult`。后端错误体统一 `{code, message}`。
 - Spring Boot 4 的测试注解包已模块化：`@DataJpaTest`、`@AutoConfigureMockMvc` 等以 `C:\Users\forever alone\Downloads\final-springboot-library\demo`（同为 Boot 4.2）里的 import 为准。
 - 每个任务结束必须能独立通过其验证命令并提交。
@@ -31,6 +32,7 @@
 3. 空/空白用户名或密码被放行，或非法输入 500 → Task 4 校验测试、Task 9 客户端校验测试。
 4. token 无效/过期时 App 卡在主界面不退出 → Task 10 手动步骤（清空 token 后验证回登录页）。
 5. 进程重启后登录态丢失或闪一下登录页 → Task 8 SessionState 测试 + Task 10 手动重启验证。
+6. 账号 B 登录后看到账号 A 的任务/统计，或旧数据升级后消失 → Task 11 DAO 隔离/认领测试 + 手动双账号验证。
 
 ---
 
@@ -494,6 +496,81 @@ git commit -m "feat(app): 登录门控与退出登录"
 
 ---
 
+### Task 11: 业务数据按账号隔离（Room v2）
+
+**Files:**
+- Modify: `app/src/main/java/com/example/finalwork/core/data/entity/TaskEntity.kt`、`FocusRecordEntity.kt`、`TreeEntity.kt`
+- Modify: `app/src/main/java/com/example/finalwork/core/data/db/AppDatabase.kt`（version 2 + `MIGRATION_1_2`）
+- Modify: `app/src/main/java/com/example/finalwork/core/data/dao/TaskDao.kt`、`FocusRecordDao.kt`、`TreeDao.kt`
+- Modify: `app/src/main/java/com/example/finalwork/core/data/repo/TaskRepository.kt`、`FocusRepository.kt`
+- Modify: `app/src/main/java/com/example/finalwork/core/FocusPlanetApp.kt`（`AppContainer.claimLegacyData`）
+- Modify: `app/src/main/java/com/example/finalwork/feature/task/TaskViewModel.kt`、`feature/timer/TimerViewModel.kt`、`feature/stats/StatsViewModel.kt`、`feature/profile/ProfileViewModel.kt`
+- Modify: `app/src/main/java/com/example/finalwork/feature/task/TaskScreen.kt`、`feature/timer/TimerScreen.kt`、`feature/stats/StatsScreen.kt`、`feature/profile/ProfileScreen.kt`
+- Modify: `app/src/main/java/com/example/finalwork/core/nav/FocusNavHost.kt`、`FocusRoot.kt`
+- Test: `app/src/androidTest/java/com/example/finalwork/core/data/AccountDataIsolationTest.kt`
+
+**Interfaces:**
+- Produces:
+  - 实体新增 `@ColumnInfo(defaultValue = "0") val ownerId: Long = 0L`（放在 `id` 之后；三张表一致）
+  - `TaskDao.observeByDate(ownerId: Long, epochDay: Long)`、`observeAll(ownerId)`、`findById(ownerId, id)`、`claimLegacy(ownerId): Int`
+  - `FocusRecordDao.observeAll(ownerId)`、`observeByDate(ownerId, epochDay)`、`observeBetween(ownerId, from, to)`、`observeCount(ownerId)`、`observeTotalMinutes(ownerId)`、`claimLegacy(ownerId): Int`
+  - `TreeDao.observeAll(ownerId)`、`observeCount(ownerId)`、`observeTotalMinutes(ownerId)`、`claimLegacy(ownerId): Int`（claim SQL：`UPDATE <表> SET ownerId = :userId WHERE ownerId = 0`）
+  - `TaskRepository.observeToday(userId, epochDay)`、`observeAll(userId)`、`add(userId, title, epochDay)`、`findById(userId, id)`、`claimLegacy(userId)`
+  - `FocusRepository.observeRecords(userId)`、`observeTodayRecords(userId, epochDay)`、`observeRecordsBetween(userId, from, to)`、`observeTrees(userId)`、`observeTreeCount(userId)`、`observeTotalMinutes(userId)`、`recordFocus(userId, taskId, taskTitle, durationMinutes, startMillis, epochDay)`、`plantTree(userId, taskTitle, durationMinutes, epochDay)`、`claimLegacy(userId)`
+  - `AppContainer.claimLegacyData(userId: Long)`：依次调用任务、记录、树的 `claimLegacy`
+  - ViewModel 构造首参增加 `userId: Long`；工厂签名改为 `taskViewModelFactory(container, userId)`、`timerViewModelFactory(container, userId)`、`statsViewModelFactory(container, userId)`、`profileViewModelFactory(application, container, userId)`
+  - 页面签名：`TaskScreen(userId, onStartTimer)`、`TimerScreen(userId, taskId)`、`StatsScreen(userId)`、`ProfileScreen(userId)`；`FocusNavHost(userId: Long, ...)` 向内传递
+  - `FocusRoot`：LoggedIn 分支 `LaunchedEffect(session.userId) { container.claimLegacyData(session.userId) }`，并传 `FocusNavHost(userId = session.userId)`
+  - `MIGRATION_1_2`：三条 `ALTER TABLE <表> ADD COLUMN ownerId INTEGER NOT NULL DEFAULT 0`；`Room.databaseBuilder(...).addMigrations(MIGRATION_1_2)`
+- 约束：`@ColumnInfo(defaultValue = "0")` 必须与迁移 SQL 的 `DEFAULT 0` 一致，否则 Room 校验失败。
+
+- [ ] **Step 1: 写失败测试**
+
+`AccountDataIsolationTest` 用内存库（`Room.inMemoryDatabaseBuilder(...).allowMainThreadQueries().build()`），三个用例：
+- `taskQueriesAreScopedToOwner`：插入 `ownerId=1` 与 `ownerId=2` 的两条同日期任务，断言 `observeByDate(1,100)` 只含 1 的标题、`observeAll(2)` 只含 2 的标题。
+- `focusAndTreeQueriesAreScopedToOwner`：两个 owner 各插入记录与树，断言 `observeTotalMinutes(1)==10`、`observeTotalMinutes(2)==20`、`observeCount(1)==1`、`treeDao.observeCount(2)==1`。
+- `claimLegacyAssignsUnownedRowsToFirstUser`：插入 `ownerId` 缺省（0）的任务/记录/树，调用三个 `claimLegacy(7)` 后，断言 7 能查到这些数据、累计分钟与树数为对应值。
+
+- [ ] **Step 2: 运行确认失败**
+
+Run: `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.example.finalwork.core.data.AccountDataIsolationTest --console=plain`
+Expected: FAIL（`ownerId` 与带 userId 的 DAO 方法尚未定义，编译失败）。
+
+- [ ] **Step 3: 实体、迁移与 DAO**
+
+三实体加 `ownerId`；`AppDatabase` 升到 2 并加 `MIGRATION_1_2` 与 `.addMigrations(...)`；DAO 查询全部带 `ownerId = :ownerId`，并加 `claimLegacy`。
+
+- [ ] **Step 4: 运行确认通过**
+
+Run: 同 Step 2。
+Expected: `BUILD SUCCESSFUL`，3 个用例通过（模拟器需在线：`adb devices` 有设备）。
+
+- [ ] **Step 5: 仓库与 ViewModel/页面接线**
+
+按 Interfaces 改 `TaskRepository`/`FocusRepository`、四个 ViewModel 与工厂、四个页面、`FocusNavHost`、`FocusRoot`、`AppContainer`。`TaskViewModel` 的 `add` 与 `TimerViewModel` 的 `recordFocus/plantTree` 一律传 `userId`；`ProfileViewModel` 的统计合并改用 `userId` 版查询。
+
+- [ ] **Step 6: 编译验证**
+
+Run: `./gradlew :app:assembleDebug --console=plain`
+Expected: `BUILD SUCCESSFUL`。
+
+- [ ] **Step 7: 双账号与迁移手动验证**
+
+1. `./gradlew :app:installDebug`（保留旧数据库）。
+2. 登录账号 A（若是升级后首次登录，旧任务/统计应被认领并可见）；新建任务"A 的任务"。
+3. 退出登录，注册并登录账号 B：任务列表为空、统计为 0；新建"B 的任务"。
+4. 退出并重新登录 A：只看到"A 的任务"，看不到"B 的任务"；B 的记录不进入 A 的统计。
+5. 若升级前有旧数据，确认迁移后仍在（归 A）。
+
+- [ ] **Step 8: Commit**
+
+```bash
+git add app/src/main/java app/src/androidTest
+git commit -m "feat(app): 业务数据按账号隔离"
+```
+
+---
+
 ## 后续计划
 
-任务页细化与全局美化另立计划：`docs/superpowers/plans/2026-12-04-task-ui-and-theme.md`（本计划完成后编写）。
+任务页细化（Room v3：备注/优先级/预计时长）与全局美化另立计划：`docs/superpowers/plans/2026-12-04-task-ui-and-theme.md`（本计划完成后编写）。

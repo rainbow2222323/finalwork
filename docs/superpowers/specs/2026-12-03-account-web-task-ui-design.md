@@ -14,11 +14,12 @@
 2. Android 端新增登录/注册页，未登录不能进入主界面；登录态（token + 用户信息）存 DataStore；"我的"页提供退出登录。
 3. 任务页细化：备注、优先级、预计时长；按 全部/未完成/已完成 筛选；完成进度；编辑与删除确认；空态区分。
 4. 全局样式统一：一套协调的绿色系配色、统一的圆角/间距/卡片层次、深色模式可读，登录页与主界面风格一致。
+5. 业务数据按账号隔离：任务、专注记录、树增加 `ownerId`，查询按当前登录账号过滤；升级前的旧数据（`ownerId=0`）由该设备上首个登录的账号认领。
 
 ## 3. 非目标（本次不做）
 
 - 不做找回密码、邮箱/手机验证、第三方登录、头像上传。
-- 不做专注记录/任务数据的服务端同步——本次只持久化"账号"，业务数据仍存本地 Room。
+- 不做专注记录/任务数据的服务端同步——本次只持久化"账号"，业务数据仍存本地 Room；账号间隔离在本地通过 `ownerId` 实现，不上传服务端。
 - 不做 HTTPS、公网部署、多环境配置；仅本地演示（后端跑在电脑上，模拟器通过 `10.0.2.2:8080` 访问）。
 - 不引入 MySQL/Docker；不改动现有成员负责的模块职责划分。
 
@@ -102,6 +103,7 @@ server/src/test/... (AuthServiceTest / AuthControllerTest)
 - `core/data/auth/SessionStore`：DataStore（独立文件 `auth_session`），字段 token、userId、username、nickname；暴露 `sessionFlow`。
 - 根路由改造：`FocusNavHost` 外层观察登录态——无 token 显示 `AuthScreen`，有 token 显示现有底部导航 Scaffold。
 - 退出登录：ProfileScreen 底部新增"退出登录"项 + 确认对话框；清除 SessionStore 后自动回到登录页。
+- 退出登录不清空本地业务数据；任务/记录/树按 `ownerId` 区分账号，账号 B 不会看到账号 A 的数据。
 
 ### 7.3 登录/注册页
 
@@ -119,7 +121,9 @@ server/src/test/... (AuthServiceTest / AuthControllerTest)
 
 ### 8.1 数据
 
-`TaskEntity` 新增字段（Room v2 + `MIGRATION_1_2` 用 `ALTER TABLE tasks ADD COLUMN`）：
+账号隔离先占用 Room v2：`TaskEntity`/`FocusRecordEntity`/`TreeEntity` 增加 `@ColumnInfo(defaultValue = "0") val ownerId: Long = 0L`，`MIGRATION_1_2` 用 `ALTER TABLE ... ADD COLUMN ownerId INTEGER NOT NULL DEFAULT 0`；所有查询带 `ownerId = :userId`。旧数据（`ownerId=0`）在该设备上首次登录成功后归该账号。
+
+任务页新增字段（Room v3 + `MIGRATION_2_3`，在下一份计划中实现）：
 
 - `note: String = ""`
 - `priority: Int = 0`（0 低、1 普通、2 高）
@@ -154,16 +158,18 @@ server/src/test/... (AuthServiceTest / AuthControllerTest)
 
 - 后端：单元/接口测试覆盖注册成功、重复用户名、登录成功、密码错误、无 token 访问 /me。
 - Android：`./gradlew :app:assembleDebug` 通过；模拟器安装运行，走通"注册 → 登录 → 各页面 → 退出登录"。
-- Room 迁移：用旧版数据库升级后任务不丢失（手动验证）。
+- Room 迁移：用旧版数据库升级后任务不丢失，且旧数据归属首个登录账号（手动验证）。
+- 账号隔离：账号 A 建任务/产生记录 → 退出 → 账号 B 登录看到空数据 → 再登录 A 数据仍在（模拟器手动验证）；DAO 层用内存库测试过滤与认领。
 - 截图对照：改动前后各页面截图检查配色与层次。
 
 ## 11. 实施顺序
 
 1. `server/` 后端工程 + 接口 + 测试
 2. Android 网络层、SessionStore、登录/注册页、根路由改造、退出登录
-3. 任务页数据与 UI 细化（含 Room 迁移）
-4. 全局主题与各页面样式统一
-5. 整体联调与回归（截图验收）
+3. 业务数据按账号隔离（Room v2 + ownerId + 查询过滤 + 旧数据认领）
+4. 任务页数据与 UI 细化（Room v3 迁移）
+5. 全局主题与各页面样式统一
+6. 整体联调与回归（截图验收）
 
 ## 12. 留给实施者的决定
 
@@ -171,3 +177,6 @@ server/src/test/... (AuthServiceTest / AuthControllerTest)
 - 错误文案措辞与 API 错误码细节。
 - 卡片阴影 vs 细边框的取舍（以真机/模拟器截图效果为准）。
 - 后端是否补充 `/h2-console` 生产开关（默认仅开发开启）。
+- 业务数据按账号隔离（用户 2026-12-04 决定）：`ownerId` 存本地，旧数据由首个登录账号认领；退出登录不删数据。
+- 登录态不在启动时调 `/me` 校验，避免后端未启动时把有效会话弹回登录页；`/me` 仍供服务端与后续调用使用。
+- 任务筛选"全部"仍限今日任务，不跨日期。
