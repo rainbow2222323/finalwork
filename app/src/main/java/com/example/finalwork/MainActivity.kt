@@ -4,7 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.example.finalwork.core.nav.FocusNavHost
+import com.example.finalwork.core.nav.FocusRoot
 import com.example.finalwork.core.ui.theme.FocusPlanetTheme
 
 /**
@@ -17,7 +17,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             FocusPlanetTheme {
-                FocusNavHost()
+                FocusRoot()
             }
         }
     }

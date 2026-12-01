@@ -8,10 +8,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -23,11 +25,16 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.finalwork.core.data.auth.Session
 import com.example.finalwork.core.rememberAppContainer
 import com.example.finalwork.reminder.NotificationHelper
 
@@ -45,6 +52,8 @@ fun ProfileScreen() {
         factory = profileViewModelFactory(context.applicationContext as Application, container)
     )
     val state by vm.uiState.collectAsStateWithLifecycle()
+    val session by vm.session.collectAsStateWithLifecycle()
+    var showLogoutDialog by rememberSaveable { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -91,7 +100,31 @@ fun ProfileScreen() {
             )
 
             ProfileStatsCard(state)
+
+            AccountCard(
+                session = session,
+                onLogout = { showLogoutDialog = true }
+            )
         }
+    }
+
+    if (showLogoutDialog) {
+        AlertDialog(
+            onDismissRequest = { showLogoutDialog = false },
+            title = { Text("退出登录") },
+            text = { Text("退出后需要重新登录，确定退出吗？") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showLogoutDialog = false
+                        vm.logout()
+                    }
+                ) { Text("退出") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLogoutDialog = false }) { Text("取消") }
+            }
+        )
     }
 
     if (state.showTimePicker) {
@@ -113,5 +146,37 @@ fun ProfileScreen() {
                 TextButton(onClick = vm::dismissTimePicker) { Text("取消") }
             }
         )
+    }
+}
+
+@Composable
+private fun AccountCard(
+    session: Session?,
+    onLogout: () -> Unit
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text("账号", style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = session?.username.orEmpty(),
+                style = MaterialTheme.typography.bodyLarge
+            )
+            if (!session?.nickname.isNullOrBlank() && session?.nickname != session?.username) {
+                Text(
+                    text = "昵称：${session?.nickname}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            TextButton(
+                onClick = onLogout,
+                modifier = Modifier.align(Alignment.End)
+            ) {
+                Text("退出登录", color = MaterialTheme.colorScheme.error)
+            }
+        }
     }
 }

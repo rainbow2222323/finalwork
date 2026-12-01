@@ -8,14 +8,20 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.finalwork.core.AppContainer
 import com.example.finalwork.core.data.DateUtils
+import com.example.finalwork.core.data.auth.Session
+import com.example.finalwork.core.data.auth.SessionState
+import com.example.finalwork.core.data.auth.SessionStore
 import com.example.finalwork.core.data.entity.FocusRecordEntity
 import com.example.finalwork.core.data.repo.FocusRepository
 import com.example.finalwork.core.data.settings.UserPreferencesRepository
 import com.example.finalwork.reminder.ReminderScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -44,11 +50,16 @@ data class ProfileUiState(
 class ProfileViewModel(
     application: Application,
     private val focusRepository: FocusRepository,
-    private val prefsRepository: UserPreferencesRepository
+    private val prefsRepository: UserPreferencesRepository,
+    private val sessionStore: SessionStore
 ) : AndroidViewModel(application) {
 
     private val _uiState = MutableStateFlow(ProfileUiState())
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
+
+    val session: StateFlow<Session?> = sessionStore.sessionState
+        .map { (it as? SessionState.LoggedIn)?.session }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
         viewModelScope.launch {
@@ -131,6 +142,10 @@ class ProfileViewModel(
         _uiState.update { it.copy(showTimePicker = false) }
     }
 
+    fun logout() {
+        viewModelScope.launch { sessionStore.clear() }
+    }
+
     fun applyReminderTime(hour: Int, minute: Int) {
         val state = _uiState.value
         _uiState.update { it.copy(reminderHour = hour, reminderMinute = minute, showTimePicker = false) }
@@ -156,7 +171,8 @@ fun profileViewModelFactory(
         ProfileViewModel(
             application = application,
             focusRepository = container.focusRepository,
-            prefsRepository = container.userPreferencesRepository
+            prefsRepository = container.userPreferencesRepository,
+            sessionStore = container.sessionStore
         )
     }
 }
