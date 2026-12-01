@@ -2,23 +2,65 @@ package com.example.finalwork.core.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// 主色：森林绿
+// 设计 token（浅色）：森林绿主色 + 鼠尾草绿 + 陶土点缀，背景近白暖灰绿。
 val GreenPrimary = Color(0xFF2E7D32)
 val GreenOnPrimary = Color(0xFFFFFFFF)
-val GreenPrimaryContainer = Color(0xFFB7EFC0)
-val GreenOnPrimaryContainer = Color(0xFF00210A)
+val GreenPrimaryContainer = Color(0xFFCDEBD3)
+val GreenOnPrimaryContainer = Color(0xFF0F2D16)
 
-// 辅色：大地棕 / 阳光橙
-val EarthSecondary = Color(0xFF795548)
-val EarthSecondaryContainer = Color(0xFFFFDBCE)
-val SunTertiary = Color(0xFFF9A825)
-val SunTertiaryContainer = Color(0xFFFFE08C)
+val SageSecondary = Color(0xFF526B55)
+val SageOnSecondary = Color(0xFFFFFFFF)
+val SageSecondaryContainer = Color(0xFFD9E8DA)
+val SageOnSecondaryContainer = Color(0xFF1A2C1D)
 
-// 背景
-val LightBackground = Color(0xFFF7FBF4)
+val SunTertiary = Color(0xFFB0732C)
+val SunOnTertiary = Color(0xFFFFFFFF)
+val SunTertiaryContainer = Color(0xFFF6E3C8)
+val SunOnTertiaryContainer = Color(0xFF3A2708)
+
+val LightBackground = Color(0xFFF7F9F5)
+val LightOnBackground = Color(0xFF1A211B)
 val LightSurface = Color(0xFFFFFFFF)
-val DarkBackground = Color(0xFF111411)
-val DarkSurface = Color(0xFF1C201C)
+val LightOnSurface = Color(0xFF1A211B)
+val LightSurfaceVariant = Color(0xFFEDF2EA)
+val LightOnSurfaceVariant = Color(0xFF4A564B)
+val LightOutline = Color(0xFFC8D4C7)
+val LightOutlineVariant = Color(0xFFE2EAE0)
+val LightSurfaceContainerLowest = Color(0xFFFFFFFF)
+val LightSurfaceContainerLow = Color(0xFFFBFDF9)
+val LightSurfaceContainer = Color(0xFFF3F7F1)
+val LightSurfaceContainerHigh = Color(0xFFEEF3EC)
+val LightSurfaceContainerHighest = Color(0xFFE8EFE5)
+val ErrorRed = Color(0xFFB3261E)
+val ErrorContainer = Color(0xFFF9DEDC)
+val OnErrorContainer = Color(0xFF410E0B)
+
+// 设计 token（深色）：同一套色相的深色映射，保证卡片与背景仍分层。
+val DarkPrimary = Color(0xFF9CD6A4)
+val DarkOnPrimary = Color(0xFF0A3612)
+val DarkPrimaryContainer = Color(0xFF1F4D26)
+val DarkOnPrimaryContainer = Color(0xFFC9EDCE)
+val DarkSecondary = Color(0xFFB9CDB9)
+val DarkOnSecondary = Color(0xFF243527)
+val DarkSecondaryContainer = Color(0xFF37493A)
+val DarkOnSecondaryContainer = Color(0xFFD5E8D5)
+val DarkTertiary = Color(0xFFE0BE8E)
+val DarkOnTertiary = Color(0xFF3A2708)
+val DarkTertiaryContainer = Color(0xFF5A4426)
+val DarkOnTertiaryContainer = Color(0xFFF6E3C8)
+val DarkBackground = Color(0xFF101510)
+val DarkOnBackground = Color(0xFFE2E9E2)
+val DarkSurface = Color(0xFF161C16)
+val DarkOnSurface = Color(0xFFE2E9E2)
+val DarkSurfaceVariant = Color(0xFF2A332A)
+val DarkOnSurfaceVariant = Color(0xFFB9C6B9)
+val DarkOutline = Color(0xFF556456)
+val DarkOutlineVariant = Color(0xFF3A453B)
+val DarkSurfaceContainerLowest = Color(0xFF0B0F0B)
+val DarkSurfaceContainerLow = Color(0xFF141A14)
+val DarkSurfaceContainer = Color(0xFF1A211A)
+val DarkSurfaceContainerHigh = Color(0xFF202820)
+val DarkSurfaceContainerHighest = Color(0xFF263026)
 
 // 热力图分级（0 ~ 4 级）
 val HeatLevel0 = Color(0xFFEBEDF0)
