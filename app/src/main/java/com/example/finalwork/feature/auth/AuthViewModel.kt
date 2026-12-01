@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.finalwork.core.data.auth.SessionState
 import com.example.finalwork.core.data.auth.SessionStore
 import com.example.finalwork.core.network.ApiResult
 import com.example.finalwork.core.network.AuthApi
@@ -34,6 +35,17 @@ class AuthViewModel(
 
     private val _uiState = MutableStateFlow(AuthUiState())
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
+
+    init {
+        // 退出登录后清空密码类输入，避免共用设备上残留的凭据可直接再次登录。
+        viewModelScope.launch {
+            sessionStore.sessionState.collect { state ->
+                if (state is SessionState.LoggedOut) {
+                    _uiState.update { it.copy(password = "", confirm = "") }
+                }
+            }
+        }
+    }
 
     fun setMode(mode: AuthMode) {
         _uiState.update { it.copy(mode = mode, error = null) }

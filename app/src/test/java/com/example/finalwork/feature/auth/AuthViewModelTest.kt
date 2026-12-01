@@ -1,5 +1,6 @@
 package com.example.finalwork.feature.auth
 
+import com.example.finalwork.core.data.auth.Session
 import com.example.finalwork.core.data.auth.SessionState
 import com.example.finalwork.core.data.auth.SessionStore
 import com.example.finalwork.core.network.ApiResult
@@ -9,6 +10,7 @@ import com.example.finalwork.core.network.UserInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
@@ -44,7 +46,9 @@ class AuthViewModelTest {
 
     private val fakeApi = FakeAuthApi()
     private val fakeStore = FakeSessionStore()
-    private val viewModel = AuthViewModel(fakeApi, fakeStore)
+    // 延迟到测试方法内（MainDispatcherRule 生效后）再构造，避免 init 中的
+    // viewModelScope.launch 在测试调度器安装前访问 Dispatchers.Main。
+    private val viewModel: AuthViewModel by lazy { AuthViewModel(fakeApi, fakeStore) }
 
     @Test
     fun blankUsernameShowsError() {
@@ -97,6 +101,29 @@ class AuthViewModelTest {
     }
 
     @Test
+    fun loggedOutClearsPasswordAndConfirmButKeepsUsername() {
+        val store = MutableFakeSessionStore()
+        val vm = AuthViewModel(fakeApi, store)
+        mainDispatcherRule.dispatcher.scheduler.advanceUntilIdle()
+
+        vm.onUsernameChange("alice")
+        vm.onPasswordChange("secret1")
+        vm.setMode(AuthMode.REGISTER)
+        vm.onConfirmChange("secret1")
+
+        store.state.value = SessionState.LoggedIn(Session("token-1", 1, "alice", "小艾"))
+        mainDispatcherRule.dispatcher.scheduler.advanceUntilIdle()
+        assertEquals("secret1", vm.uiState.value.password)
+
+        store.state.value = SessionState.LoggedOut
+        mainDispatcherRule.dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("alice", vm.uiState.value.username)
+        assertEquals("", vm.uiState.value.password)
+        assertEquals("", vm.uiState.value.confirm)
+    }
+
+    @Test
     fun apiErrorShowsMessage() {
         fakeApi.loginResponse = ApiResult.ApiError(401, "用户名或密码错误")
         viewModel.onUsernameChange("alice")
@@ -132,6 +159,22 @@ private class FakeAuthApi : AuthApi {
 
     override fun me(token: String, onResult: (ApiResult<UserInfo>) -> Unit) {
         onResult(ApiResult.NetworkError("unused"))
+    }
+}
+
+private class MutableFakeSessionStore : SessionStore {
+    val state = MutableStateFlow<SessionState>(SessionState.LoggedOut)
+
+    override val sessionState: Flow<SessionState> = state
+
+    override suspend fun save(payload: AuthPayload) {
+        state.value = SessionState.LoggedIn(
+            Session(payload.token, payload.user.id, payload.user.username, payload.user.nickname)
+        )
+    }
+
+    override suspend fun clear() {
+        state.value = SessionState.LoggedOut
     }
 }
 
