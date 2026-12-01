@@ -11,14 +11,14 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface TaskDao {
 
-    @Query("SELECT * FROM tasks WHERE date = :epochDay ORDER BY done ASC, id ASC")
-    fun observeByDate(epochDay: Long): Flow<List<TaskEntity>>
+    @Query("SELECT * FROM tasks WHERE ownerId = :ownerId AND date = :epochDay ORDER BY done ASC, id ASC")
+    fun observeByDate(ownerId: Long, epochDay: Long): Flow<List<TaskEntity>>
 
-    @Query("SELECT * FROM tasks ORDER BY id DESC")
-    fun observeAll(): Flow<List<TaskEntity>>
+    @Query("SELECT * FROM tasks WHERE ownerId = :ownerId ORDER BY id DESC")
+    fun observeAll(ownerId: Long): Flow<List<TaskEntity>>
 
-    @Query("SELECT * FROM tasks WHERE id = :id")
-    suspend fun findById(id: Long): TaskEntity?
+    @Query("SELECT * FROM tasks WHERE ownerId = :ownerId AND id = :id")
+    suspend fun findById(ownerId: Long, id: Long): TaskEntity?
 
     @Insert
     suspend fun insert(task: TaskEntity): Long
@@ -28,4 +28,8 @@ interface TaskDao {
 
     @Delete
     suspend fun delete(task: TaskEntity)
+
+    /** 把迁移前无归属（ownerId = 0）的旧任务认领给首次登录的账号。 */
+    @Query("UPDATE tasks SET ownerId = :userId WHERE ownerId = 0")
+    suspend fun claimLegacy(userId: Long): Int
 }

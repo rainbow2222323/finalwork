@@ -33,10 +33,10 @@ import com.example.finalwork.core.rememberAppContainer
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StatsScreen() {
+fun StatsScreen(userId: Long) {
 
     val container = rememberAppContainer()
-    val vm: StatsViewModel = viewModel(factory = statsViewModelFactory(container))
+    val vm: StatsViewModel = viewModel(factory = statsViewModelFactory(container, userId))
     val state by vm.uiState.collectAsStateWithLifecycle()
 
     Scaffold(

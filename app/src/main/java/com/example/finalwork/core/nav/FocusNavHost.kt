@@ -44,7 +44,10 @@ private data class BottomItem(
  * 页面实现分别来自 B（任务/记录）与 C（我的）以及 A 自己（计时）。
  */
 @Composable
-fun FocusNavHost(navController: NavHostController = rememberNavController()) {
+fun FocusNavHost(
+    userId: Long,
+    navController: NavHostController = rememberNavController()
+) {
 
     val items = listOf(
         BottomItem(Destinations.TIMER, Destinations.TIMER, "计时", Icons.Filled.PlayArrow),
@@ -94,12 +97,15 @@ fun FocusNavHost(navController: NavHostController = rememberNavController()) {
                 )
             ) { entry ->
                 val taskId = entry.arguments?.getLong(Destinations.ARG_TASK_ID)?.takeIf { it > 0 }
-                TimerScreen(taskId = taskId)
+                TimerScreen(userId = userId, taskId = taskId)
             }
             composable(Destinations.TASK) {
-                TaskScreen(onStartTimer = { id -> navController.navigate(Destinations.timerRoute(id)) })
+                TaskScreen(
+                    userId = userId,
+                    onStartTimer = { id -> navController.navigate(Destinations.timerRoute(id)) }
+                )
             }
-            composable(Destinations.STATS) { StatsScreen() }
+            composable(Destinations.STATS) { StatsScreen(userId = userId) }
             composable(Destinations.WEATHER) {
                 WeatherScreen(
                     onSelectProvince = { id -> navController.navigate(Destinations.weatherCityRoute(id)) }
@@ -132,7 +138,7 @@ fun FocusNavHost(navController: NavHostController = rememberNavController()) {
                     onBack = { navController.popBackStack() }
                 )
             }
-            composable(Destinations.PROFILE) { ProfileScreen() }
+            composable(Destinations.PROFILE) { ProfileScreen(userId = userId) }
         }
     }
 }

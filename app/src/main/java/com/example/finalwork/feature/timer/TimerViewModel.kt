@@ -56,6 +56,7 @@ data class TimerUiState(
  * 成员 A（张恩鸣）维护。
  */
 class TimerViewModel(
+    private val userId: Long,
     private val taskRepository: TaskRepository,
     private val focusRepository: FocusRepository
 ) : ViewModel() {
@@ -71,7 +72,7 @@ class TimerViewModel(
     init {
         viewModelScope.launch {
             val today = DateUtils.todayEpochDay()
-            taskRepository.observeToday(today).collect { tasks ->
+            taskRepository.observeToday(userId, today).collect { tasks ->
                 _uiState.update { state ->
                     val selected = state.selectedTaskId
                         ?.let { id -> tasks.firstOrNull { it.id == id } }
@@ -206,6 +207,7 @@ class TimerViewModel(
         val startMillis = System.currentTimeMillis() - state.totalSeconds * 1000L
         viewModelScope.launch {
             focusRepository.recordFocus(
+                userId = userId,
                 taskId = state.selectedTaskId,
                 taskTitle = state.selectedTaskTitle,
                 durationMinutes = durationMinutes,
@@ -213,6 +215,7 @@ class TimerViewModel(
                 epochDay = epochDay
             )
             focusRepository.plantTree(
+                userId = userId,
                 taskTitle = state.selectedTaskTitle,
                 durationMinutes = durationMinutes,
                 epochDay = epochDay
@@ -223,9 +226,13 @@ class TimerViewModel(
 }
 
 /** 计时页 ViewModel 工厂（由页面调用）。 */
-fun timerViewModelFactory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
+fun timerViewModelFactory(
+    container: AppContainer,
+    userId: Long
+): ViewModelProvider.Factory = viewModelFactory {
     initializer {
         TimerViewModel(
+            userId = userId,
             taskRepository = container.taskRepository,
             focusRepository = container.focusRepository
         )

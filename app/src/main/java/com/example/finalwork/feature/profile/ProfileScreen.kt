@@ -44,12 +44,16 @@ import com.example.finalwork.reminder.NotificationHelper
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProfileScreen() {
+fun ProfileScreen(userId: Long) {
 
     val context = LocalContext.current
     val container = rememberAppContainer()
     val vm: ProfileViewModel = viewModel(
-        factory = profileViewModelFactory(context.applicationContext as Application, container)
+        factory = profileViewModelFactory(
+            context.applicationContext as Application,
+            container,
+            userId
+        )
     )
     val state by vm.uiState.collectAsStateWithLifecycle()
     val session by vm.session.collectAsStateWithLifecycle()

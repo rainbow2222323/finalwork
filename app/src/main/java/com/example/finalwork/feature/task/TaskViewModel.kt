@@ -39,7 +39,10 @@ data class TaskUiState(
  *
  * 成员 B（犹锐）维护。
  */
-class TaskViewModel(private val repository: TaskRepository) : ViewModel() {
+class TaskViewModel(
+    private val userId: Long,
+    private val repository: TaskRepository
+) : ViewModel() {
 
     /** 内部可变状态，仅本类可写。 */
     private val _uiState = MutableStateFlow(TaskUiState())
@@ -50,7 +53,7 @@ class TaskViewModel(private val repository: TaskRepository) : ViewModel() {
     init {
         // 订阅"今日任务"数据流：DateUtils.todayEpochDay() 只取当天，跨天后需重进页面刷新
         viewModelScope.launch {
-            repository.observeToday(DateUtils.todayEpochDay()).collect { tasks ->
+            repository.observeToday(userId, DateUtils.todayEpochDay()).collect { tasks ->
                 _uiState.update { it.copy(tasks = tasks) }
             }
         }
@@ -79,7 +82,7 @@ class TaskViewModel(private val repository: TaskRepository) : ViewModel() {
         val title = _uiState.value.input.trim()
         if (title.isEmpty()) return
         viewModelScope.launch {
-            repository.add(title, DateUtils.todayEpochDay())
+            repository.add(userId, title, DateUtils.todayEpochDay())
             _uiState.update { it.copy(showAddDialog = false, input = "") }
         }
     }
@@ -101,6 +104,9 @@ class TaskViewModel(private val repository: TaskRepository) : ViewModel() {
  * 通过 [AppContainer] 拿到单例的 [TaskRepository] 注入 ViewModel，
  * 避免在 Composable 中直接构造依赖。
  */
-fun taskViewModelFactory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-    initializer { TaskViewModel(container.taskRepository) }
+fun taskViewModelFactory(
+    container: AppContainer,
+    userId: Long
+): ViewModelProvider.Factory = viewModelFactory {
+    initializer { TaskViewModel(userId, container.taskRepository) }
 }

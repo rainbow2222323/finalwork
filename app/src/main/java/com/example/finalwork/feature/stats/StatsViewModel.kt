@@ -58,7 +58,10 @@ data class StatsUiState(
  *
  * 成员 B（犹锐）维护。
  */
-class StatsViewModel(private val repository: FocusRepository) : ViewModel() {
+class StatsViewModel(
+    private val userId: Long,
+    private val repository: FocusRepository
+) : ViewModel() {
 
     /** 内部可变状态，仅本类可写。 */
     private val _uiState = MutableStateFlow(StatsUiState())
@@ -69,7 +72,10 @@ class StatsViewModel(private val repository: FocusRepository) : ViewModel() {
     init {
         // 任一数据源变化即重算全部统计量，保证 week/heatmap/汇总卡片一致性
         viewModelScope.launch {
-            combine(repository.observeRecords(), repository.observeTreeCount()) { records, trees ->
+            combine(
+                repository.observeRecords(userId),
+                repository.observeTreeCount(userId)
+            ) { records, trees ->
                 compute(records, trees)
             }.collect { computed ->
                 _uiState.update { computed }
@@ -136,6 +142,9 @@ class StatsViewModel(private val repository: FocusRepository) : ViewModel() {
  *
  * 通过 [AppContainer] 注入单例 [FocusRepository]。
  */
-fun statsViewModelFactory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-    initializer { StatsViewModel(container.focusRepository) }
+fun statsViewModelFactory(
+    container: AppContainer,
+    userId: Long
+): ViewModelProvider.Factory = viewModelFactory {
+    initializer { StatsViewModel(userId, container.focusRepository) }
 }

@@ -56,10 +56,10 @@ import com.example.finalwork.core.rememberAppContainer
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TimerScreen(taskId: Long? = null) {
+fun TimerScreen(userId: Long, taskId: Long? = null) {
 
     val container = rememberAppContainer()
-    val vm: TimerViewModel = viewModel(factory = timerViewModelFactory(container))
+    val vm: TimerViewModel = viewModel(factory = timerViewModelFactory(container, userId))
     val state by vm.uiState.collectAsStateWithLifecycle()
     var showCustomDialog by remember { mutableStateOf(false) }
 

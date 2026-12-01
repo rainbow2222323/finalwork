@@ -52,10 +52,10 @@ import com.example.finalwork.core.rememberAppContainer
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TaskScreen(onStartTimer: (Long) -> Unit = {}) {
+fun TaskScreen(userId: Long, onStartTimer: (Long) -> Unit = {}) {
 
     val container = rememberAppContainer()
-    val vm: TaskViewModel = viewModel(factory = taskViewModelFactory(container))
+    val vm: TaskViewModel = viewModel(factory = taskViewModelFactory(container, userId))
     val state by vm.uiState.collectAsStateWithLifecycle()
 
     Scaffold(

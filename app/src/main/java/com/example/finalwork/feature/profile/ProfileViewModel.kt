@@ -48,6 +48,7 @@ data class ProfileUiState(
  * 成员 C（李逸凡）维护。
  */
 class ProfileViewModel(
+    private val userId: Long,
     application: Application,
     private val focusRepository: FocusRepository,
     private val prefsRepository: UserPreferencesRepository,
@@ -76,7 +77,10 @@ class ProfileViewModel(
             }
         }
         viewModelScope.launch {
-            combine(focusRepository.observeRecords(), focusRepository.observeTreeCount()) { records, trees ->
+            combine(
+                focusRepository.observeRecords(userId),
+                focusRepository.observeTreeCount(userId)
+            ) { records, trees ->
                 records to trees
             }.collect { (records, trees) ->
                 applyRecords(records, trees)
@@ -165,10 +169,12 @@ private const val DEFAULT_GOAL_MINUTES = 120
 /** 我的页 ViewModel 工厂（由页面调用）。 */
 fun profileViewModelFactory(
     application: Application,
-    container: AppContainer
+    container: AppContainer,
+    userId: Long
 ): ViewModelProvider.Factory = viewModelFactory {
     initializer {
         ProfileViewModel(
+            userId = userId,
             application = application,
             focusRepository = container.focusRepository,
             prefsRepository = container.userPreferencesRepository,

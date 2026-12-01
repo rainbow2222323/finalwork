@@ -7,30 +7,30 @@ import com.example.finalwork.core.data.entity.TreeEntity
 import kotlinx.coroutines.flow.Flow
 
 /**
- * 专注记录与“种树”数据仓库。
- * 成员 A（张恩鸣）在计时页写记录/种树；成员 B（犹锐）在记录页、成员 C（李逸凡）在我的页读取统计。
+ * 专注记录与“种树”数据仓库。所有查询按账号（userId）隔离。
  */
 class FocusRepository(
     private val recordDao: FocusRecordDao,
     private val treeDao: TreeDao
 ) {
 
-    fun observeRecords(): Flow<List<FocusRecordEntity>> = recordDao.observeAll()
+    fun observeRecords(userId: Long): Flow<List<FocusRecordEntity>> = recordDao.observeAll(userId)
 
-    fun observeTodayRecords(epochDay: Long): Flow<List<FocusRecordEntity>> =
-        recordDao.observeByDate(epochDay)
+    fun observeTodayRecords(userId: Long, epochDay: Long): Flow<List<FocusRecordEntity>> =
+        recordDao.observeByDate(userId, epochDay)
 
-    fun observeRecordsBetween(from: Long, to: Long): Flow<List<FocusRecordEntity>> =
-        recordDao.observeBetween(from, to)
+    fun observeRecordsBetween(userId: Long, from: Long, to: Long): Flow<List<FocusRecordEntity>> =
+        recordDao.observeBetween(userId, from, to)
 
-    fun observeTrees(): Flow<List<TreeEntity>> = treeDao.observeAll()
+    fun observeTrees(userId: Long): Flow<List<TreeEntity>> = treeDao.observeAll(userId)
 
-    fun observeTreeCount(): Flow<Int> = treeDao.observeCount()
+    fun observeTreeCount(userId: Long): Flow<Int> = treeDao.observeCount(userId)
 
-    fun observeTotalMinutes(): Flow<Int> = recordDao.observeTotalMinutes()
+    fun observeTotalMinutes(userId: Long): Flow<Int> = recordDao.observeTotalMinutes(userId)
 
     /** 写入一条专注记录，返回主键。 */
     suspend fun recordFocus(
+        userId: Long,
         taskId: Long?,
         taskTitle: String?,
         durationMinutes: Int,
@@ -38,6 +38,7 @@ class FocusRepository(
         epochDay: Long
     ): Long = recordDao.insert(
         FocusRecordEntity(
+            ownerId = userId,
             taskId = taskId,
             taskTitle = taskTitle,
             startTimeMillis = startMillis,
@@ -49,15 +50,22 @@ class FocusRepository(
 
     /** 种下一棵树，返回主键。 */
     suspend fun plantTree(
+        userId: Long,
         taskTitle: String?,
         durationMinutes: Int,
         epochDay: Long
     ): Long = treeDao.insert(
         TreeEntity(
+            ownerId = userId,
             plantedAt = System.currentTimeMillis(),
             durationMinutes = durationMinutes,
             taskTitle = taskTitle,
             date = epochDay
         )
     )
+
+    suspend fun claimLegacy(userId: Long) {
+        recordDao.claimLegacy(userId)
+        treeDao.claimLegacy(userId)
+    }
 }

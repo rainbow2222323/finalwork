@@ -3,6 +3,7 @@ package com.example.finalwork.core.nav
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -19,9 +20,14 @@ fun FocusRoot() {
     val state by container.sessionStore.sessionState
         .collectAsStateWithLifecycle(initialValue = null)
 
-    when (state) {
+    when (val current = state) {
         null -> Box(Modifier.fillMaxSize())
         SessionState.LoggedOut -> AuthScreen(container)
-        is SessionState.LoggedIn -> FocusNavHost()
+        is SessionState.LoggedIn -> {
+            LaunchedEffect(current.session.userId) {
+                container.claimLegacyData(current.session.userId)
+            }
+            FocusNavHost(userId = current.session.userId)
+        }
     }
 }

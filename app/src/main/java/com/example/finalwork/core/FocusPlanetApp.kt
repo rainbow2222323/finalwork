@@ -43,6 +43,12 @@ class AppContainer(context: Context) {
         UserPreferencesRepository(context)
     val sessionStore: SessionStore = DataStoreSessionStore(context)
     val authApi: AuthApi = VolleyAuthApi(context)
+
+    /** 首次登录时把迁移前无归属的旧数据认领给该账号。 */
+    suspend fun claimLegacyData(userId: Long) {
+        taskRepository.claimLegacy(userId)
+        focusRepository.claimLegacy(userId)
+    }
 }
 
 /** 在 Compose 中获取全局容器。 */
