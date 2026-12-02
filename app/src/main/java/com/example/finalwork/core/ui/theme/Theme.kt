@@ -9,7 +9,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 
-private val LightColors = lightColorScheme(
+internal val LightColors = lightColorScheme(
     primary = GreenPrimary,
     onPrimary = GreenOnPrimary,
     primaryContainer = GreenPrimaryContainer,
@@ -40,7 +40,7 @@ private val LightColors = lightColorScheme(
     onErrorContainer = OnErrorContainer
 )
 
-private val DarkColors = darkColorScheme(
+internal val DarkColors = darkColorScheme(
     primary = DarkPrimary,
     onPrimary = DarkOnPrimary,
     primaryContainer = DarkPrimaryContainer,
@@ -66,9 +66,9 @@ private val DarkColors = darkColorScheme(
     surfaceContainer = DarkSurfaceContainer,
     surfaceContainerHigh = DarkSurfaceContainerHigh,
     surfaceContainerHighest = DarkSurfaceContainerHighest,
-    error = ErrorRed,
-    errorContainer = ErrorContainer,
-    onErrorContainer = OnErrorContainer
+    error = DarkError,
+    errorContainer = DarkErrorContainer,
+    onErrorContainer = DarkOnErrorContainer
 )
 
 private val FocusShapes = Shapes(

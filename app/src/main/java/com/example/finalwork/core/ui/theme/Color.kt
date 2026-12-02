@@ -62,6 +62,11 @@ val DarkSurfaceContainer = Color(0xFF1A211A)
 val DarkSurfaceContainerHigh = Color(0xFF202820)
 val DarkSurfaceContainerHighest = Color(0xFF263026)
 
+// 深色主题错误色：浅色 ErrorRed 在深色 surface 上对比度只有 ~2.7:1，按 M3 深色基线取亮红。
+val DarkError = Color(0xFFFFB4AB)
+val DarkErrorContainer = Color(0xFF93000A)
+val DarkOnErrorContainer = Color(0xFFFFDAD6)
+
 // 热力图分级（0 ~ 4 级）
 val HeatLevel0 = Color(0xFFEBEDF0)
 val HeatLevel1 = Color(0xFFC6E48B)

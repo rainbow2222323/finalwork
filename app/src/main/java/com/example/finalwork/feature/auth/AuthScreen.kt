@@ -173,7 +173,8 @@ fun AuthScreen(container: AppContainer) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(20.dp),
                                 strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimary
+                                // 按钮加载中处于禁用态，容器不再是 primary；用 primary 保证指示器可见。
+                                color = MaterialTheme.colorScheme.primary
                             )
                         } else {
                             Text(if (state.mode == AuthMode.LOGIN) "登录" else "注册")
