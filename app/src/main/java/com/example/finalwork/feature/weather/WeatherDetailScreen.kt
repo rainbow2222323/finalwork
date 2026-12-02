@@ -14,17 +14,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,12 +31,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.finalwork.core.ui.components.FocusCard
+import com.example.finalwork.core.ui.components.ScreenTopBar
 
 /**
  * 天气详情页：用 Volley 请求接口、Gson 解析后展示当前天气与未来预报。
  * 交互与数据结构沿用实验八。
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WeatherDetailScreen(cityCode: String, onBack: () -> Unit) {
 
@@ -54,17 +51,13 @@ fun WeatherDetailScreen(cityCode: String, onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(state.cityName.ifBlank { "天气详情" }) },
+            ScreenTopBar(
+                title = state.cityName.ifBlank { "天气详情" },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
+                }
             )
         }
     ) { padding ->
@@ -100,9 +93,9 @@ private fun WeatherContent(response: WeatherResponse) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Card(modifier = Modifier.fillMaxWidth()) {
+        FocusCard {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
@@ -140,8 +133,8 @@ private fun WeatherContent(response: WeatherResponse) {
             }
         }
 
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+        FocusCard {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 Text("空气质量", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth()) {
@@ -162,8 +155,8 @@ private fun WeatherContent(response: WeatherResponse) {
             }
         }
 
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+        FocusCard {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 Text("未来预报", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(8.dp))
                 data.forecast.forEachIndexed { index, item ->

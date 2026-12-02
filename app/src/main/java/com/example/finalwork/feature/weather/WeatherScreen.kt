@@ -10,15 +10,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,12 +23,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.finalwork.core.ui.components.ScreenTopBar
 
 /**
  * 天气页一级列表：省份 / 直辖市。
  * 数据来自本地 res/raw/citycode.json（沿用实验八）。
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WeatherScreen(onSelectProvince: (Int) -> Unit) {
 
@@ -45,15 +41,7 @@ fun WeatherScreen(onSelectProvince: (Int) -> Unit) {
     LaunchedEffect(Unit) { vm.loadCatalog() }
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("天气") },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            )
-        }
+        topBar = { ScreenTopBar("天气") }
     ) { padding ->
         if (!catalog.loaded) {
             Box(
