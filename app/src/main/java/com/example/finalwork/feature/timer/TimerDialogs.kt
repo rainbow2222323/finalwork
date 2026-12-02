@@ -37,7 +37,9 @@ fun TimerAbandonDialog(
         title = { Text("放弃本次专注？") },
         text = { Text("放弃后本次计时不会写入专注记录，也不会种树。") },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text("放弃") }
+            TextButton(onClick = onConfirm) {
+                Text("放弃", color = MaterialTheme.colorScheme.error)
+            }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("继续专注") }

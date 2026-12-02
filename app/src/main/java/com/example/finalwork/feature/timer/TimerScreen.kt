@@ -18,13 +18,12 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.finalwork.core.rememberAppContainer
+import com.example.finalwork.core.ui.components.ScreenTopBar
 
 /**
  * 计时页：任务选择 + 环形倒计时 + 时长预设 + 开始/暂停/放弃 + 完成种树。
@@ -54,7 +54,6 @@ import com.example.finalwork.core.rememberAppContainer
  *
  * 成员 A（张恩鸣）维护。
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TimerScreen(userId: Long, taskId: Long? = null) {
 
@@ -67,13 +66,7 @@ fun TimerScreen(userId: Long, taskId: Long? = null) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("专注星球 · 计时") },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            )
+            ScreenTopBar("专注星球 · 计时")
         }
     ) { padding ->
         Column(
@@ -182,14 +175,22 @@ private fun PresetSelector(
                 selected = selected == minutes,
                 enabled = enabled,
                 onClick = { onSelect(minutes) },
-                label = { Text("$minutes 分钟") }
+                label = { Text("$minutes 分钟") },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
+                )
             )
         }
         FilterChip(
             selected = customSelected,
             enabled = enabled,
             onClick = onCustom,
-            label = { Text("自定义") }
+            label = { Text("自定义") },
+            colors = FilterChipDefaults.filterChipColors(
+                selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
+            )
         )
     }
 }
@@ -225,17 +226,31 @@ private fun ControlButtons(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)
         ) {
-            Button(onClick = onPause, modifier = Modifier.weight(1f)) {
+            Button(
+                onClick = onPause,
+                shape = MaterialTheme.shapes.extraLarge,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(52.dp)
+            ) {
                 Text("暂停")
             }
-            TextButton(onClick = onAbandon, modifier = Modifier.weight(1f)) {
-                Text("放弃")
+            TextButton(
+                onClick = onAbandon,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(52.dp)
+            ) {
+                Text("放弃", color = MaterialTheme.colorScheme.error)
             }
         }
     } else {
         Button(
             onClick = { if (isPaused) onResume() else onStart() },
-            modifier = Modifier.fillMaxWidth()
+            shape = MaterialTheme.shapes.extraLarge,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
         ) {
             Icon(Icons.Filled.PlayArrow, contentDescription = null)
             Spacer(Modifier.size(8.dp))

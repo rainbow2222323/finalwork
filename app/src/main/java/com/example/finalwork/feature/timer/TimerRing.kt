@@ -22,8 +22,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.finalwork.core.ui.theme.GreenPrimary
-import com.example.finalwork.core.ui.theme.SunTertiary
 
 /**
  * 环形倒计时：Canvas 绘制轨道弧与渐变进度弧，进度变化带平滑动画。
@@ -41,14 +39,18 @@ fun TimerRing(
         label = "timerProgress"
     )
 
+    val trackColor = MaterialTheme.colorScheme.surfaceVariant
+    val primary = MaterialTheme.colorScheme.primary
+    val tertiary = MaterialTheme.colorScheme.tertiary
+
     Box(modifier = Modifier.size(260.dp), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val strokeWidth = 18.dp.toPx()
+            val strokeWidth = 14.dp.toPx()
             val inset = strokeWidth / 2
             val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
 
             drawArc(
-                color = GreenPrimary.copy(alpha = 0.15f),
+                color = trackColor,
                 startAngle = -90f,
                 sweepAngle = 360f,
                 useCenter = false,
@@ -57,7 +59,7 @@ fun TimerRing(
                 style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
             )
             drawArc(
-                brush = Brush.sweepGradient(listOf(GreenPrimary, SunTertiary, GreenPrimary)),
+                brush = Brush.sweepGradient(listOf(primary, tertiary, primary)),
                 startAngle = -90f,
                 sweepAngle = 360f * animatedProgress,
                 useCenter = false,

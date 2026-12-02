@@ -7,6 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -51,7 +52,11 @@ fun TimerTaskSelector(
             FilterChip(
                 selected = selectedTaskId == null,
                 onClick = { onSelect(null) },
-                label = { Text("自由专注") }
+                label = { Text("自由专注") },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
+                )
             )
         }
         items(tasks, key = { it.id }) { task ->
@@ -61,7 +66,12 @@ fun TimerTaskSelector(
                 label = { Text(task.title) },
                 leadingIcon = if (task.done) {
                     { Icon(Icons.Filled.CheckCircle, contentDescription = null) }
-                } else null
+                } else null,
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    selectedLeadingIconColor = MaterialTheme.colorScheme.onSecondaryContainer
+                )
             )
         }
     }
