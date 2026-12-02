@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.finalwork.core.data.DateUtils
+import com.example.finalwork.core.ui.components.FocusCard
 
 /**
  * 记录页顶部统计卡片行：累计专注 / 种树 / 连续打卡，三张等宽卡片横排。
@@ -66,11 +65,9 @@ fun SummaryRow(state: StatsUiState) {
  */
 @Composable
 private fun SummaryCard(modifier: Modifier, value: String, label: String) {
-    Card(modifier = modifier) {
+    FocusCard(modifier = modifier) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 16.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(text = value, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
