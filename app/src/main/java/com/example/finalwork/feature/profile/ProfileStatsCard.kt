@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.finalwork.core.data.DateUtils
+import com.example.finalwork.core.ui.components.FocusCard
 
 /**
  * 我的页统计卡片：累计专注 / 种树 / 连续打卡。
@@ -22,11 +21,9 @@ import com.example.finalwork.core.data.DateUtils
  */
 @Composable
 fun ProfileStatsCard(state: ProfileUiState) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    FocusCard {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text("我的专注", style = MaterialTheme.typography.titleLarge)
