@@ -17,5 +17,9 @@ data class TaskEntity(
     val title: String,
     val date: Long,
     val done: Boolean = false,
+    @ColumnInfo(defaultValue = "''") val description: String = "",
+    val startMinuteOfDay: Int? = null,
+    val endMinuteOfDay: Int? = null,
+    val durationMinutes: Int? = null,
     val createdAt: Long = System.currentTimeMillis()
 )

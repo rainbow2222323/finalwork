@@ -19,7 +19,7 @@ import com.example.finalwork.core.data.entity.TreeEntity
  */
 @Database(
     entities = [TaskEntity::class, FocusRecordEntity::class, TreeEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -40,9 +40,19 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** v2 → v3：任务表增加描述、计划时间段与持续时间，旧数据取默认值。 */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE tasks ADD COLUMN description TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE tasks ADD COLUMN startMinuteOfDay INTEGER")
+                db.execSQL("ALTER TABLE tasks ADD COLUMN endMinuteOfDay INTEGER")
+                db.execSQL("ALTER TABLE tasks ADD COLUMN durationMinutes INTEGER")
+            }
+        }
+
         fun build(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, DB_NAME)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }

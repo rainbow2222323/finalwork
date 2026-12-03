@@ -14,8 +14,25 @@ class TaskRepository(private val dao: TaskDao) {
 
     fun observeAll(userId: Long): Flow<List<TaskEntity>> = dao.observeAll(userId)
 
-    suspend fun add(userId: Long, title: String, epochDay: Long): Long =
-        dao.insert(TaskEntity(ownerId = userId, title = title.trim(), date = epochDay))
+    suspend fun add(
+        userId: Long,
+        title: String,
+        epochDay: Long,
+        description: String = "",
+        startMinuteOfDay: Int? = null,
+        endMinuteOfDay: Int? = null,
+        durationMinutes: Int? = null
+    ): Long = dao.insert(
+        TaskEntity(
+            ownerId = userId,
+            title = title.trim(),
+            date = epochDay,
+            description = description.trim(),
+            startMinuteOfDay = startMinuteOfDay,
+            endMinuteOfDay = endMinuteOfDay,
+            durationMinutes = durationMinutes
+        )
+    )
 
     suspend fun setDone(task: TaskEntity, done: Boolean) = dao.update(task.copy(done = done))
 
