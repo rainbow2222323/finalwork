@@ -80,6 +80,7 @@ fun TimerScreen(userId: Long, taskId: Long? = null) {
             TimerTaskSelector(
                 tasks = state.todayTasks,
                 selectedTaskId = state.selectedTaskId,
+                enabled = !state.isRunning && !state.hasProgress,
                 onSelect = vm::selectTask
             )
 
@@ -95,7 +96,7 @@ fun TimerScreen(userId: Long, taskId: Long? = null) {
 
             PresetSelector(
                 selected = state.presetMinutes,
-                enabled = !state.isRunning,
+                enabled = !state.isRunning && !state.hasProgress,
                 customSelected = state.presetMinutes == TimerUiState.CUSTOM_PRESET,
                 onSelect = vm::selectPreset,
                 onCustom = { showCustomDialog = true }
@@ -148,10 +149,10 @@ fun TimerScreen(userId: Long, taskId: Long? = null) {
  *   点击弹出 TimerCustomDialog 输入秒数；
  * - 选中态由 presetMinutes 与 chip 值比对得出；选中自定义时
  *   presetMinutes == TimerUiState.CUSTOM_PRESET；
- * - 计时进行中（enabled = false）整组禁用，避免中途改时长打乱倒计时。
+ * - 本次计时已有进度（enabled = false）时整组禁用，避免中途改时长打乱倒计时。
  *
  * @param selected 当前选中的预设分钟数
- * @param enabled 是否允许切换（计时进行中为 false）
+ * @param enabled 是否允许切换（进行中或暂停有进度时为 false）
  * @param customSelected 「自定义」chip 是否处于选中态
  * @param onSelect 点击预设 chip 的回调，参数为分钟数
  * @param onCustom 点击「自定义」chip 的回调，打开自定义时长弹窗
@@ -200,8 +201,9 @@ private fun PresetSelector(
  *
  * 展示规则：
  * - 计时中显示并排的「暂停」Button 与「放弃」TextButton，各占一半宽度；
- * - 未计时且暂停中（已开始但未跑满）显示「继续专注」，接着本次剩余时长；
- * - 全新计时显示「开始专注」，两个分支共用同一个全宽 Button；
+ * - 暂停中（已开始但未跑满）显示并排的「继续专注」Button 与「放弃」TextButton，
+ *   暂停时也能结束本次计时；
+ * - 全新计时显示全宽「开始专注」Button；
  * - isPaused 由 TimerScreen 以 remainingSeconds ∈ [1, totalSeconds) 判定，
  *   仅在未计时分支用于区分「继续」与「开始」。
  *
@@ -244,9 +246,34 @@ private fun ControlButtons(
                 Text("放弃", color = MaterialTheme.colorScheme.error)
             }
         }
+    } else if (isPaused) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)
+        ) {
+            Button(
+                onClick = onResume,
+                shape = MaterialTheme.shapes.extraLarge,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(52.dp)
+            ) {
+                Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                Spacer(Modifier.size(8.dp))
+                Text("继续专注")
+            }
+            TextButton(
+                onClick = onAbandon,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(52.dp)
+            ) {
+                Text("放弃", color = MaterialTheme.colorScheme.error)
+            }
+        }
     } else {
         Button(
-            onClick = { if (isPaused) onResume() else onStart() },
+            onClick = onStart,
             shape = MaterialTheme.shapes.extraLarge,
             modifier = Modifier
                 .fillMaxWidth()
@@ -254,7 +281,7 @@ private fun ControlButtons(
         ) {
             Icon(Icons.Filled.PlayArrow, contentDescription = null)
             Spacer(Modifier.size(8.dp))
-            Text(if (isPaused) "继续专注" else "开始专注")
+            Text("开始专注")
         }
     }
 }

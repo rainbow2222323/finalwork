@@ -27,6 +27,7 @@ import com.example.finalwork.core.data.entity.TaskEntity
  *
  * @param tasks 今日任务列表，来自 TaskViewModel
  * @param selectedTaskId 当前选中的任务 id，null 表示自由专注
+ * @param enabled 是否允许切换任务（本次计时已有进度时为 false）
  * @param onSelect 点击 chip 的回调，参数为新的选中任务 id（null = 切回自由专注）
  *
  * 成员 A（张恩鸣）维护。
@@ -36,6 +37,7 @@ import com.example.finalwork.core.data.entity.TaskEntity
 fun TimerTaskSelector(
     tasks: List<TaskEntity>,
     selectedTaskId: Long?,
+    enabled: Boolean = true,
     onSelect: (Long?) -> Unit
 ) {
     if (tasks.isEmpty()) {
@@ -51,6 +53,7 @@ fun TimerTaskSelector(
         item {
             FilterChip(
                 selected = selectedTaskId == null,
+                enabled = enabled,
                 onClick = { onSelect(null) },
                 label = { Text("自由专注") },
                 colors = FilterChipDefaults.filterChipColors(
@@ -62,6 +65,7 @@ fun TimerTaskSelector(
         items(tasks, key = { it.id }) { task ->
             FilterChip(
                 selected = selectedTaskId == task.id,
+                enabled = enabled,
                 onClick = { onSelect(task.id) },
                 label = { Text(task.title) },
                 leadingIcon = if (task.done) {
