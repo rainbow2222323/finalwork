@@ -40,6 +40,10 @@ data class TimerUiState(
     val elapsedMinutes: Int
         get() = elapsedSeconds / 60
 
+    /** 本次会话是否已有进度（运行中或暂停过）。 */
+    val hasProgress: Boolean
+        get() = remainingSeconds < totalSeconds
+
     companion object {
         val PRESETS = listOf(15, 25, 45, 60)
         const val DEFAULT_PRESET_MINUTES = 25
@@ -58,7 +62,9 @@ data class TimerUiState(
 class TimerViewModel(
     private val userId: Long,
     private val taskRepository: TaskRepository,
-    private val focusRepository: FocusRepository
+    private val focusRepository: FocusRepository,
+    private val nowMillis: () -> Long = System::currentTimeMillis,
+    private val todayEpochDay: () -> Long = DateUtils::todayEpochDay
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TimerUiState())
@@ -69,20 +75,34 @@ class TimerViewModel(
     /** 从任务页带过来的 taskId，等今日任务加载完成后自动选中。 */
     private var pendingTaskId: Long? = null
 
+    /** 本次计时会话的起始上下文，首次开始时捕获，暂停恢复不覆盖。 */
+    private var sessionStartMillis: Long? = null
+    private var sessionEpochDay: Long? = null
+    private var sessionTaskId: Long? = null
+    private var sessionTaskTitle: String? = null
+
     init {
         viewModelScope.launch {
-            val today = DateUtils.todayEpochDay()
+            val today = todayEpochDay()
             taskRepository.observeToday(userId, today).collect { tasks ->
                 _uiState.update { state ->
-                    val selected = state.selectedTaskId
+                    val current = state.selectedTaskId
                         ?.let { id -> tasks.firstOrNull { it.id == id } }
-                        ?: pendingTaskId?.let { id -> tasks.firstOrNull { it.id == id } }
-                    if (selected != null) pendingTaskId = null
-                    state.copy(
-                        todayTasks = tasks,
-                        selectedTaskId = selected?.id,
-                        selectedTaskTitle = selected?.title
-                    )
+                    if (current != null) {
+                        state.copy(todayTasks = tasks, selectedTaskTitle = current.title)
+                    } else {
+                        val pending = pendingTaskId?.let { id -> tasks.firstOrNull { it.id == id } }
+                        if (pending != null) {
+                            pendingTaskId = null
+                            applySelection(state, pending).copy(todayTasks = tasks)
+                        } else {
+                            state.copy(
+                                todayTasks = tasks,
+                                selectedTaskId = null,
+                                selectedTaskTitle = null
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -95,15 +115,15 @@ class TimerViewModel(
         val cached = _uiState.value.todayTasks.firstOrNull { it.id == taskId }
         if (cached != null) {
             pendingTaskId = null
-            _uiState.update {
-                it.copy(selectedTaskId = cached.id, selectedTaskTitle = cached.title)
-            }
+            clearSession()
+            _uiState.update { applySelection(it, cached) }
         }
     }
 
     fun selectPreset(minutes: Int) {
         val state = _uiState.value
-        if (state.isRunning) return
+        if (state.isRunning || state.hasProgress) return
+        clearSession()
         _uiState.update {
             it.copy(
                 presetMinutes = minutes,
@@ -115,16 +135,21 @@ class TimerViewModel(
     }
 
     fun selectTask(taskId: Long?) {
-        if (_uiState.value.isRunning) return
-        _uiState.update { state ->
-            val task = taskId?.let { id -> state.todayTasks.firstOrNull { it.id == id } }
-            state.copy(selectedTaskId = task?.id, selectedTaskTitle = task?.title)
+        val state = _uiState.value
+        if (state.isRunning || state.hasProgress) return
+        pendingTaskId = null
+        clearSession()
+        _uiState.update { current ->
+            val task = taskId?.let { id -> current.todayTasks.firstOrNull { it.id == id } }
+            applySelection(current, task)
         }
     }
 
     /** 应用自定义时长（秒）。 */
     fun applyCustomSeconds(seconds: Int) {
-        if (_uiState.value.isRunning) return
+        val state = _uiState.value
+        if (state.isRunning || state.hasProgress) return
+        clearSession()
         val target = seconds.coerceIn(TimerUiState.MIN_SECONDS, TimerUiState.MAX_SECONDS)
         _uiState.update {
             it.copy(
@@ -139,6 +164,12 @@ class TimerViewModel(
     fun start() {
         val state = _uiState.value
         if (state.isRunning || state.remainingSeconds <= 0) return
+        if (sessionStartMillis == null) {
+            sessionStartMillis = nowMillis()
+            sessionEpochDay = todayEpochDay()
+            sessionTaskId = state.selectedTaskId
+            sessionTaskTitle = state.selectedTaskTitle
+        }
         _uiState.update { it.copy(isRunning = true, isFinished = false) }
         startTicking()
     }
@@ -152,7 +183,10 @@ class TimerViewModel(
     fun resume() = start()
 
     fun requestAbandon() {
-        if (_uiState.value.isRunning) _uiState.update { it.copy(showAbandonDialog = true) }
+        val state = _uiState.value
+        if (state.isRunning || state.hasProgress) {
+            _uiState.update { it.copy(showAbandonDialog = true) }
+        }
     }
 
     fun dismissAbandon() {
@@ -167,6 +201,7 @@ class TimerViewModel(
     private fun reset() {
         tickJob?.cancel()
         tickJob = null
+        clearSession()
         _uiState.update {
             it.copy(
                 remainingSeconds = it.totalSeconds,
@@ -176,6 +211,31 @@ class TimerViewModel(
                 showFinishDialog = false
             )
         }
+    }
+
+    /** 选择任务后的统一状态：任务带持续时间时用它覆盖倒计时，否则只更新选择。 */
+    private fun applySelection(state: TimerUiState, task: TaskEntity?): TimerUiState {
+        val duration = task?.durationMinutes
+        if (task != null && duration != null) {
+            val seconds = duration * 60
+            return state.copy(
+                selectedTaskId = task.id,
+                selectedTaskTitle = task.title,
+                presetMinutes = if (duration in TimerUiState.PRESETS) duration
+                else TimerUiState.CUSTOM_PRESET,
+                totalSeconds = seconds,
+                remainingSeconds = seconds,
+                isFinished = false
+            )
+        }
+        return state.copy(selectedTaskId = task?.id, selectedTaskTitle = task?.title)
+    }
+
+    private fun clearSession() {
+        sessionStartMillis = null
+        sessionEpochDay = null
+        sessionTaskId = null
+        sessionTaskTitle = null
     }
 
     private fun startTicking() {
