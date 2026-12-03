@@ -35,7 +35,8 @@ class FocusRepository(
         taskTitle: String?,
         durationMinutes: Int,
         startMillis: Long,
-        epochDay: Long
+        epochDay: Long,
+        completed: Boolean = false
     ): Long = recordDao.insert(
         FocusRecordEntity(
             ownerId = userId,
@@ -44,9 +45,17 @@ class FocusRepository(
             startTimeMillis = startMillis,
             durationMinutes = durationMinutes,
             date = epochDay,
-            completed = true
+            completed = completed
         )
     )
+
+    /** 更新进行中专注的累计分钟数（同一个计时会话复用同一条记录）。 */
+    suspend fun updateFocusProgress(
+        userId: Long,
+        recordId: Long,
+        durationMinutes: Int,
+        completed: Boolean
+    ) = recordDao.updateProgress(userId, recordId, durationMinutes, completed)
 
     /** 种下一棵树，返回主键。 */
     suspend fun plantTree(

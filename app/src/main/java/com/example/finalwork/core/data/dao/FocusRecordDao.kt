@@ -12,6 +12,10 @@ interface FocusRecordDao {
     @Insert
     suspend fun insert(record: FocusRecordEntity): Long
 
+    /** 更新一次进行中专注的已累计分钟数与完成标记。 */
+    @Query("UPDATE focus_records SET durationMinutes = :durationMinutes, completed = :completed WHERE id = :id AND ownerId = :ownerId")
+    suspend fun updateProgress(ownerId: Long, id: Long, durationMinutes: Int, completed: Boolean)
+
     @Query("SELECT * FROM focus_records WHERE ownerId = :ownerId ORDER BY startTimeMillis DESC")
     fun observeAll(ownerId: Long): Flow<List<FocusRecordEntity>>
 
