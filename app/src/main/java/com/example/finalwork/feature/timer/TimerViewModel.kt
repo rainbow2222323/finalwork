@@ -76,6 +76,8 @@ class TimerViewModel(
     private var pendingTaskId: Long? = null
 
     /** 本次计时会话的起始上下文，首次开始时捕获，暂停恢复不覆盖。 */
+    private var currentRecordId: Long? = null
+    private var recordedMinutes: Int = 0
     private var sessionStartMillis: Long? = null
     private var sessionEpochDay: Long? = null
     private var sessionTaskId: Long? = null
@@ -232,6 +234,8 @@ class TimerViewModel(
     }
 
     private fun clearSession() {
+        currentRecordId = null
+        recordedMinutes = 0
         sessionStartMillis = null
         sessionEpochDay = null
         sessionTaskId = null
@@ -252,36 +256,67 @@ class TimerViewModel(
                     break
                 }
                 _uiState.update { it.copy(remainingSeconds = remaining) }
+                persistProgressIfNeeded()
             }
         }
     }
 
-    /** 倒计时结束：写入专注记录并种下一棵树。 */
-    private fun onCountdownFinished() {
+    /** 每满一分钟把累计时长写入同一条进行中的记录（在 tick 协程内串行执行）。 */
+    private suspend fun persistProgressIfNeeded() {
+        val state = _uiState.value
+        val fullMinutes = state.elapsedSeconds / 60
+        if (fullMinutes <= recordedMinutes) return
+        val startMillis = sessionStartMillis ?: return
+        val epochDay = sessionEpochDay ?: return
+        val id = currentRecordId
+        currentRecordId = if (id == null) {
+            focusRepository.recordFocus(
+                userId = userId,
+                taskId = sessionTaskId,
+                taskTitle = sessionTaskTitle,
+                durationMinutes = fullMinutes,
+                startMillis = startMillis,
+                epochDay = epochDay,
+                completed = false
+            )
+        } else {
+            focusRepository.updateFocusProgress(userId, id, fullMinutes, false)
+            id
+        }
+        recordedMinutes = fullMinutes
+    }
+
+    /** 倒计时结束：把记录标记完成并种下一棵树。 */
+    private suspend fun onCountdownFinished() {
         val state = _uiState.value
         val elapsed = state.totalSeconds - state.remainingSeconds
         if (elapsed <= 0) return
         // 数据库以“分钟”为单位，不足 1 分钟按 1 分钟计
-        val durationMinutes = maxOf(1, (elapsed + 59) / 60)
-        val epochDay = DateUtils.todayEpochDay()
-        val startMillis = System.currentTimeMillis() - state.totalSeconds * 1000L
-        viewModelScope.launch {
+        val finalMinutes = maxOf(1, elapsed / 60)
+        val startMillis = sessionStartMillis ?: (nowMillis() - state.totalSeconds * 1000L)
+        val epochDay = sessionEpochDay ?: todayEpochDay()
+        val id = currentRecordId
+        if (id == null) {
             focusRepository.recordFocus(
                 userId = userId,
-                taskId = state.selectedTaskId,
-                taskTitle = state.selectedTaskTitle,
-                durationMinutes = durationMinutes,
+                taskId = sessionTaskId ?: state.selectedTaskId,
+                taskTitle = sessionTaskTitle ?: state.selectedTaskTitle,
+                durationMinutes = finalMinutes,
                 startMillis = startMillis,
-                epochDay = epochDay
+                epochDay = epochDay,
+                completed = true
             )
-            focusRepository.plantTree(
-                userId = userId,
-                taskTitle = state.selectedTaskTitle,
-                durationMinutes = durationMinutes,
-                epochDay = epochDay
-            )
-            _uiState.update { it.copy(showFinishDialog = true) }
+        } else {
+            focusRepository.updateFocusProgress(userId, id, finalMinutes, true)
         }
+        focusRepository.plantTree(
+            userId = userId,
+            taskTitle = sessionTaskTitle ?: state.selectedTaskTitle,
+            durationMinutes = finalMinutes,
+            epochDay = epochDay
+        )
+        clearSession()
+        _uiState.update { it.copy(showFinishDialog = true) }
     }
 }
 
