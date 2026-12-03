@@ -1,6 +1,8 @@
 package com.example.finalwork.feature.task
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.finalwork.core.data.DateUtils
 import com.example.finalwork.core.data.entity.TaskEntity
 
 /**
@@ -28,8 +31,8 @@ import com.example.finalwork.core.data.entity.TaskEntity
  *
  * 布局从左到右依次为：
  * 1. [Checkbox] —— 切换 done 状态，选中色 primary；
- * 2. 任务标题 —— 完成后显示删除线并置灰（onSurfaceVariant），未完成正常显示，
- *    最多两行、超出省略；
+ * 2. 任务信息列 —— 标题（完成后删除线并置灰，最多两行）、可选的描述
+ *    （最多两行省略）、可选的元信息（`09:00–11:00 · 预计 45 分钟`）；
  * 3. 播放按钮 —— 通知宿主携带 taskId 跳转计时页开始专注；
  * 4. 删除按钮 —— 次级灰绿（onSurfaceVariant）删除图标。
  *
@@ -69,18 +72,46 @@ fun TaskRow(
                     checkedColor = MaterialTheme.colorScheme.primary
                 )
             )
-            Text(
-                text = task.title,
-                style = MaterialTheme.typography.bodyLarge,
-                textDecoration = if (task.done) TextDecoration.LineThrough else null,
-                color = if (task.done) MaterialTheme.colorScheme.onSurfaceVariant
-                else MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+            Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 4.dp)
-            )
+                    .padding(horizontal = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = task.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    textDecoration = if (task.done) TextDecoration.LineThrough else null,
+                    color = if (task.done) MaterialTheme.colorScheme.onSurfaceVariant
+                    else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (task.description.isNotBlank()) {
+                    Text(
+                        text = task.description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                val meta = buildList {
+                    val start = task.startMinuteOfDay
+                    val end = task.endMinuteOfDay
+                    if (start != null && end != null) {
+                        add("${DateUtils.formatMinuteOfDay(start)}–${DateUtils.formatMinuteOfDay(end)}")
+                    }
+                    task.durationMinutes?.let { add("预计 $it 分钟") }
+                }.joinToString(" · ")
+                if (meta.isNotEmpty()) {
+                    Text(
+                        text = meta,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
             IconButton(onClick = onStart) {
                 Icon(
                     Icons.Filled.PlayArrow,
