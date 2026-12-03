@@ -39,6 +39,10 @@ object DateUtils {
     fun formatTime(hour: Int, minute: Int): String =
         String.format("%02d:%02d", hour, minute)
 
+    /** 当天第几分钟（0..1439）-> "HH:mm"。 */
+    fun formatMinuteOfDay(minuteOfDay: Int): String =
+        formatTime(minuteOfDay / 60, minuteOfDay % 60)
+
     fun formatDuration(minutes: Int): String {
         val h = minutes / 60
         val m = minutes % 60

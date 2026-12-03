@@ -15,14 +15,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -124,27 +121,17 @@ fun TaskScreen(userId: Long, onStartTimer: (Long) -> Unit = {}) {
     }
 
     if (state.showAddDialog) {
-        AlertDialog(
-            onDismissRequest = vm::dismissAddDialog,
-            title = { Text("添加专注任务") },
-            text = {
-                OutlinedTextField(
-                    value = state.input,
-                    onValueChange = vm::onInputChange,
-                    singleLine = true,
-                    label = { Text("任务名称") },
-                    placeholder = { Text("例如：复习高等数学") }
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = vm::addTask,
-                    enabled = state.input.isNotBlank()
-                ) { Text("添加") }
-            },
-            dismissButton = {
-                TextButton(onClick = vm::dismissAddDialog) { Text("取消") }
-            }
+        TaskAddDialog(
+            state = state,
+            onTitleChange = vm::onInputChange,
+            onDescriptionChange = vm::onDescriptionChange,
+            onPickTime = vm::showTimePicker,
+            onClearTimeRange = vm::clearTimeRange,
+            onDurationChange = vm::onDurationChange,
+            onConfirm = vm::addTask,
+            onDismiss = vm::dismissAddDialog,
+            onApplyTime = vm::applyTime,
+            onDismissTimePicker = vm::dismissTimePicker
         )
     }
 }
