@@ -25,7 +25,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,8 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.finalwork.core.rememberAppContainer
 import com.example.finalwork.core.ui.components.ScreenTopBar
 
 /**
@@ -46,23 +43,18 @@ import com.example.finalwork.core.ui.components.ScreenTopBar
  * 的 showAbandonDialog / showFinishDialog 控制，自定义时长弹窗由本页局部
  * 状态 showCustomDialog 控制。
  *
- * 从「任务」页带 taskId 跳转进来时，通过 LaunchedEffect 调用
- * TimerViewModel.restoreTask 预选该任务；从底部导航直接进入（自由专注）
- * 时 taskId 为 null，不做恢复。
+ * ViewModel 由 FocusNavHost 以计时页返回栈条目为作用域创建，并与任务页
+ * 共享：任务页点播放先调用 restoreTask 预选任务，再切到本页即可看到。
  *
- * @param taskId 跳转携带的任务 id，null 表示自由专注
+ * @param vm 共享的计时 ViewModel（见 FocusNavHost.rememberSharedTimerViewModel）
  *
  * 成员 A（张恩鸣）维护。
  */
 @Composable
-fun TimerScreen(userId: Long, taskId: Long? = null) {
+fun TimerScreen(vm: TimerViewModel) {
 
-    val container = rememberAppContainer()
-    val vm: TimerViewModel = viewModel(factory = timerViewModelFactory(container, userId))
     val state by vm.uiState.collectAsStateWithLifecycle()
     var showCustomDialog by remember { mutableStateOf(false) }
-
-    LaunchedEffect(taskId) { vm.restoreTask(taskId) }
 
     Scaffold(
         topBar = {

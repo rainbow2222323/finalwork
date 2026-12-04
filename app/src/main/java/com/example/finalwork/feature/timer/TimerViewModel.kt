@@ -110,9 +110,16 @@ class TimerViewModel(
         }
     }
 
-    /** 导航参数带入的任务 id。 */
+    /**
+     * 预选任务页点播放传来的任务。
+     *
+     * 已有计时进度（进行中或暂停）时忽略，避免从任务页再次播放时
+     * 冲掉正在进行、尚未落库的会话。
+     */
     fun restoreTask(taskId: Long?) {
         if (taskId == null || taskId <= 0L) return
+        val state = _uiState.value
+        if (state.isRunning || state.hasProgress) return
         pendingTaskId = taskId
         val cached = _uiState.value.todayTasks.firstOrNull { it.id == taskId }
         if (cached != null) {

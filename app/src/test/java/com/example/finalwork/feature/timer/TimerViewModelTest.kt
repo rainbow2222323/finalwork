@@ -144,6 +144,22 @@ class TimerViewModelTest {
     }
 
     @Test
+    fun restoreTaskIgnoredWhileSessionHasProgress() {
+        taskDao.emit(listOf(task(1L, "英语", 25), task(2L, "数学", 45)))
+        val vm = newVm(); runCurrent()
+        vm.selectTask(1L)
+        vm.start()
+        advance(1_500)
+        vm.pause()
+
+        vm.restoreTask(2L)
+
+        assertEquals(1L, vm.uiState.value.selectedTaskId)
+        assertEquals(25 * 60, vm.uiState.value.totalSeconds)
+        assertTrue(vm.uiState.value.hasProgress)
+    }
+
+    @Test
     fun noRecordBeforeFullMinute() {
         val vm = newVm(); runCurrent()
         vm.start()
