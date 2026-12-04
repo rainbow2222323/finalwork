@@ -31,12 +31,15 @@ data class TimerUiState(
     val showAbandonDialog: Boolean = false,
     val showFinishDialog: Boolean = false
 ) {
+    /** 剩余进度（0f..1f），环形进度直接使用。 */
     val progress: Float
         get() = if (totalSeconds == 0) 0f else remainingSeconds.toFloat() / totalSeconds
 
+    /** 本次已专注秒数。 */
     val elapsedSeconds: Int
         get() = totalSeconds - remainingSeconds
 
+    /** 本次已专注分钟数（向下取整）。 */
     val elapsedMinutes: Int
         get() = elapsedSeconds / 60
 
@@ -45,11 +48,16 @@ data class TimerUiState(
         get() = remainingSeconds < totalSeconds
 
     companion object {
+        /** 可选预设时长（分钟）。 */
         val PRESETS = listOf(15, 25, 45, 60)
+
+        /** 进入页面时的默认预设时长。 */
         const val DEFAULT_PRESET_MINUTES = 25
 
         /** presetMinutes 取该值时表示当前是“自定义时长”。 */
         const val CUSTOM_PRESET = -1
+
+        /** 自定义时长允许的下限与上限（秒）。 */
         const val MIN_SECONDS = 5
         const val MAX_SECONDS = 12 * 60 * 60
     }
@@ -68,6 +76,8 @@ class TimerViewModel(
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TimerUiState())
+
+    /** 页面观察的唯一状态源，UI = f(uiState)。 */
     val uiState: StateFlow<TimerUiState> = _uiState.asStateFlow()
 
     private var tickJob: Job? = null
@@ -129,6 +139,7 @@ class TimerViewModel(
         }
     }
 
+    /** 选择预设时长并重置计时；运行中忽略。 */
     fun selectPreset(minutes: Int) {
         val state = _uiState.value
         if (state.isRunning || state.hasProgress) return
@@ -143,6 +154,7 @@ class TimerViewModel(
         }
     }
 
+    /** 选择本次专注要关联的任务；运行中忽略。 */
     fun selectTask(taskId: Long?) {
         val state = _uiState.value
         if (state.isRunning || state.hasProgress) return
@@ -170,6 +182,7 @@ class TimerViewModel(
         }
     }
 
+    /** 开始倒计时；已在运行或没有剩余时间时忽略。 */
     fun start() {
         val state = _uiState.value
         if (state.isRunning || state.remainingSeconds <= 0) return
@@ -183,14 +196,17 @@ class TimerViewModel(
         startTicking()
     }
 
+    /** 暂停倒计时，保留剩余秒数。 */
     fun pause() {
         tickJob?.cancel()
         tickJob = null
         _uiState.update { it.copy(isRunning = false) }
     }
 
+    /** 从暂停处恢复，等价于再次 start。 */
     fun resume() = start()
 
+    /** 请求放弃本次专注：弹出确认对话框。 */
     fun requestAbandon() {
         val state = _uiState.value
         if (state.isRunning || state.hasProgress) {
@@ -198,6 +214,7 @@ class TimerViewModel(
         }
     }
 
+    /** 取消放弃，回到计时中。 */
     fun dismissAbandon() {
         _uiState.update { it.copy(showAbandonDialog = false) }
     }
@@ -205,6 +222,7 @@ class TimerViewModel(
     /** 确认放弃：清空本次计时。 */
     fun confirmAbandon() = reset()
 
+    /** 关闭完成对话框并重置，回到可再次开始的初始状态。 */
     fun dismissFinish() = reset()
 
     private fun reset() {
