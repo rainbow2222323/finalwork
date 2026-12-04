@@ -21,7 +21,7 @@ import java.time.LocalDate
  * 某一天的专注统计。
  *
  * @property date  日期（LocalDate，用于周图 X 轴与热力图定位）
- * @property minutes 该日完成的专注总分钟数（只统计 completed 记录）
+ * @property minutes 该日累计专注分钟数（含暂停/放弃留下的部分专注）
  */
 data class DayStat(
     val date: LocalDate,
@@ -33,8 +33,8 @@ data class DayStat(
  *
  * @property week      本周 7 天的统计（周柱状图数据源）
  * @property heatmap   最近 [StatsViewModel.HEATMAP_WEEKS] 周的按周分组数据（热力图数据源）
- * @property totalMinutes 全部完成记录的累计分钟数
- * @property totalTrees   累计种树数（完成一次专注 = 一棵树）
+ * @property totalMinutes 全部有分钟数记录的累计分钟数
+ * @property totalTrees   累计种树数（完成一次专注 = 一棵树，仍只随完成增加）
  * @property bestDay      单日专注时长最长的一天，无记录时为 null
  * @property streak       连续打卡天数（见 [StatsViewModel.computeStreak]）
  */
@@ -54,7 +54,8 @@ data class StatsUiState(
  * - init 中 combine(observeRecords, observeTreeCount)：专注记录或种树数任一变化
  *   都触发重新计算，避免多处订阅导致状态不一致；
  * - [compute] 是纯函数：输入 (records, treeCount)，输出完整 [StatsUiState]；
- * - 分钟聚合只统计 completed == true 的记录，未完成的专注不计入。
+ * - 分钟聚合统计全部有分钟数的记录（含暂停/放弃留下的部分专注）；
+ *   种树数仍只随完成增加。
  *
  * 成员 B（犹锐）维护。
  */
@@ -88,8 +89,8 @@ class StatsViewModel(
      * 累计值、最佳日与连续打卡天数。
      */
     private fun compute(records: List<FocusRecordEntity>, treeCount: Int): StatsUiState {
-        val completed = records.filter { it.completed }
-        val minutesByDay: Map<Long, Int> = completed
+        val counted = records.filter { it.durationMinutes > 0 }
+        val minutesByDay: Map<Long, Int> = counted
             .groupBy { it.date }
             .mapValues { (_, list) -> list.sumOf { it.durationMinutes } }
 
@@ -102,7 +103,7 @@ class StatsViewModel(
             weekDates.map { date -> DayStat(date, minutesOf(date.toEpochDay())) }
         }
 
-        val totalMinutes = completed.sumOf { it.durationMinutes }
+        val totalMinutes = counted.sumOf { it.durationMinutes }
         val bestDay = minutesByDay.maxByOrNull { it.value }?.let { (day, minutes) ->
             DayStat(LocalDate.ofEpochDay(day), minutes)
         }

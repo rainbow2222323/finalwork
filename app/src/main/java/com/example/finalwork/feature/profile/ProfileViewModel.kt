@@ -89,17 +89,17 @@ class ProfileViewModel(
     }
 
     private fun applyRecords(records: List<FocusRecordEntity>, treeCount: Int) {
-        val completed = records.filter { it.completed }
+        val counted = records.filter { it.durationMinutes > 0 }
         val today = DateUtils.todayEpochDay()
-        val todayMinutes = completed.filter { it.date == today }.sumOf { it.durationMinutes }
-        val totalMinutes = completed.sumOf { it.durationMinutes }
+        val todayMinutes = counted.filter { it.date == today }.sumOf { it.durationMinutes }
+        val totalMinutes = counted.sumOf { it.durationMinutes }
         _uiState.update {
             it.copy(
                 totalMinutes = totalMinutes,
                 totalTrees = treeCount,
                 todayMinutes = todayMinutes,
                 todayGoalReached = todayMinutes >= it.dailyGoalMinutes,
-                streak = streakOf(completed.map { record -> record.date }.toSet())
+                streak = streakOf(counted.map { record -> record.date }.toSet())
             )
         }
     }
