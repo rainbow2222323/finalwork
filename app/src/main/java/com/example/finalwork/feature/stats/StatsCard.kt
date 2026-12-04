@@ -23,7 +23,7 @@ import com.example.finalwork.core.ui.components.FocusCard
  * - [Row] 内三张卡片各占 weight(1f)，等宽分布，间距 12.dp；
  * - 数值用 headlineMedium 加粗，标签用 labelLarge 置灰（onSurfaceVariant）；
  * - 数值来源均由 StatsViewModel 聚合（见 [StatsUiState]）：
- *     · 累计专注 = `DateUtils.formatDuration(state.totalMinutes)`，只统计 completed 记录；
+ *     · 累计专注 = `DateUtils.formatDuration(state.totalMinutes)`，统计全部有分钟数的记录；
  *     · 种树（棵）= `state.totalTrees`，完成一次专注种一棵树；
  *     · 连续打卡（天）= `state.streak`，今天没记录则从昨天往前回溯。
  *

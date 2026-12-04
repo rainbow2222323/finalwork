@@ -19,8 +19,8 @@ import androidx.compose.ui.unit.dp
 /**
  * 计时页的对话框：放弃确认、完成种树、自定义时长。
  *
- * 本组件为放弃确认弹窗：中断计时前二次确认，放弃的本次不写入
- * 专注记录、也不种树，防止误触丢掉一整段专注。
+ * 本组件为放弃确认弹窗：中断计时前二次确认，放弃会结束本次计时并保留
+ * 已专注的分钟数，但不种树，防止误触丢掉一整段专注。
  *
  * @param onConfirm 确认放弃，由 TimerScreen 终止计时并复位页面状态
  * @param onDismiss 取消放弃（继续专注），仅关闭弹窗
@@ -35,7 +35,7 @@ fun TimerAbandonDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("放弃本次专注？") },
-        text = { Text("放弃后本次计时不会写入专注记录，也不会种树。") },
+        text = { Text("放弃后本次计时会结束，已专注的分钟数仍会计入统计，但不会种树。") },
         confirmButton = {
             TextButton(onClick = onConfirm) {
                 Text("放弃", color = MaterialTheme.colorScheme.error)
